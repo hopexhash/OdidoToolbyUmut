@@ -82,6 +82,8 @@ async function newPage() {
         return unload(`<sys_user action="INSERT_OR_UPDATE"><name>Chloe Behr</name><first_name>Chloe</first_name><user_name>ID080474</user_name><employee_number/><email>chloe.behr@odido.nl</email><mobile_phone/><sys_id>${CHLOE_ID}</sys_id></sys_user>`);
       if (p === '/cmdb_ci_computer_list.do' && q.includes(CHLOE_ID))
         return unload(`<cmdb_ci_computer action="INSERT_OR_UPDATE"><name>OLTfg1rj64</name><serial_number>5CG3211XYZ</serial_number><asset_tag>P000874</asset_tag><model_id display_value="HP EliteBook 840 G10">0a1b</model_id><sys_id>c0ffee00c0ffee00c0ffee00c0ffee00</sys_id></cmdb_ci_computer>`);
+      if (p === '/alm_hardware_list.do' && q.includes('7f621998db2073003ef1e0a1ca961937'))
+        return unload(`<alm_hardware action="INSERT_OR_UPDATE"><display_name>HP EliteBook 840 G10 - 5CG4000ABC</display_name><ci display_value="OLTpj7k2m1">ab12ab12ab12ab12ab12ab12ab12ab12</ci><serial_number>5CG4000ABC</serial_number><asset_tag>P000999</asset_tag><model_category display_value="Computer">cd34</model_category><model display_value="HP EliteBook 840 G10">ef56</model></alm_hardware>`);
       return unload('');
     }
     if (p.startsWith('/api/now/table/') && !route.request().headers()['x-usertoken'])
@@ -507,6 +509,25 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
   await app.getByRole('button', { name: 'Fill in', exact: true }).click();
   await page.waitForTimeout(300);
   check('standalone: user record pasted from the XML viewer', (await hv('Employee name')) === 'Peter Janse' && (await hv('Employee ID')) === 'ID070001');
+  // Current laptop: offered right away; computers list is empty → assets export
+  const assets = await app.getByRole('link', { name: 'Download assets' }).getAttribute('href');
+  check('standalone: devices step offered after a user record', assets.includes('alm_hardware_list.do?XML') && assets.includes('7f621998db2073003ef1e0a1ca961937'));
+  await dropFile(await download(await app.getByRole('link', { name: 'Download devices' }).getAttribute('href')));
+  await page.waitForTimeout(200);
+  await dropFile(await download(assets));
+  await page.waitForTimeout(300);
+  check('standalone: current laptop found via the asset export', (await hv('Current device')) === 'OLTpj7k2m1', await hv('Current device'));
+  if (await app.getByRole('button', { name: 'Skip' }).isVisible().catch(() => false)) await app.getByRole('button', { name: 'Skip' }).click();
+  // "Find current laptop" button reopens the devices step for the remembered employee
+  await app.getByRole('button', { name: 'Find current laptop' }).click();
+  check('standalone: "Find current laptop" button opens the devices step', await app.getByRole('link', { name: 'Download assets' }).waitFor({ timeout: 3000 }).then(() => true, () => false));
+  await app.getByRole('button', { name: 'Skip' }).click();
+  // Laptop name in copied page text
+  await app.getByRole('button', { name: 'Paste from ServiceNow' }).nth(1).click();
+  await app.getByRole('textbox', { name: 'Pasted ServiceNow data' }).fill('First name\nPeter\nLast name\nJanse\nEmployee number\nID090403\nEmail\npeter.janse@odido.nl\nAssets\nOLTpj7k2m1 HP EliteBook 840 G10');
+  await app.getByRole('button', { name: 'Fill in', exact: true }).click();
+  await page.waitForTimeout(300);
+  check('standalone: laptop name recognised in copied page text', (await hv('Current device')) === 'OLTpj7k2m1' && (await hv('Employee ID')) === 'ID090403');
   if (await app.getByRole('button', { name: 'Skip' }).isVisible().catch(() => false)) await app.getByRole('button', { name: 'Skip' }).click();
 
   // Fallback: plain page text

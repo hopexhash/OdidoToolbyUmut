@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
-import { CheckCircle2, ClipboardPaste, Download, FileUp, Info, Laptop, Link2, User } from 'lucide-react';
-import { buildDataLink, buildDevicesLink, buildUserLink, mergeUser, parsePasted, type PastedData } from '../core/paste';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Boxes, CheckCircle2, ClipboardPaste, Download, FileUp, Info, Laptop, Link2, User } from 'lucide-react';
+import { buildAssetsLink, buildDataLink, buildDevicesLink, buildUserLink, mergeUser, parsePasted, type PastedData } from '../core/paste';
 import { storage } from '../core/storage';
 import { useT } from '../i18n';
 import { useHw } from '../state/hwStore';
@@ -19,8 +19,11 @@ type Stage = 'record' | 'user' | 'devices';
  */
 export function PasteDialog() {
   const t = useT();
-  const { pasteOpen, setPasteOpen, loadPasted, toast, tab } = useStore();
+  const { pasteOpen, pasteStage, setPasteOpen, loadPasted, toast, tab } = useStore();
   const importFromPaste = useHw((s) => s.importFromPaste);
+  const userRef = useHw((s) => s.userRef);
+  const setUserRef = useHw((s) => s.setUserRef);
+  const prefixes = useHw((s) => s.prefs.devicePrefixes);
   const [url, setUrl] = useState('');
   const [text, setText] = useState('');
   const [error, setError] = useState('');
@@ -29,10 +32,16 @@ export function PasteDialog() {
   const [dragOver, setDragOver] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const link = useMemo(() => buildDataLink(url), [url]);
-  const host = link?.host || storage.get<string>('paste.host', '');
+  const host = link?.host || userRef?.host || storage.get<string>('paste.host', '');
+  useEffect(() => {
+    if (pasteOpen) setStage(pasteStage);
+  }, [pasteOpen, pasteStage]);
 
+  // The employee whose devices we fetch: from this dialog, or remembered from an earlier import.
+  const employee = ticket?.userSysId && host ? { host, sysId: ticket.userSysId } : stage === 'devices' && link?.table === 'sys_user' ? { host: link.host, sysId: link.sysId } : userRef;
   const stepLink =
-    stage === 'record' ? link?.url : stage === 'user' && ticket?.userSysId && host ? buildUserLink(host, ticket.userSysId) : stage === 'devices' && ticket?.userSysId && host ? buildDevicesLink(host, ticket.userSysId) : '';
+    stage === 'record' ? link?.url : stage === 'user' && ticket?.userSysId && host ? buildUserLink(host, ticket.userSysId) : stage === 'devices' && employee ? buildDevicesLink(employee.host, employee.sysId) : '';
+  const assetsLink = stage === 'devices' && employee ? buildAssetsLink(employee.host, employee.sysId) : '';
 
   const reset = () => {
     setText('');
@@ -46,7 +55,7 @@ export function PasteDialog() {
   };
 
   const apply = (input = text) => {
-    const p = parsePasted(input);
+    const p = parsePasted(input, { devicePrefixes: prefixes });
     if (!p) {
       setError(t('No ServiceNow information was found. Use the downloaded file or copy the whole page (Ctrl+A, Ctrl+C).'));
       return;
@@ -64,6 +73,9 @@ export function PasteDialog() {
     }
     // Employee record after a ticket → merge
     const data = stage === 'user' && ticket ? mergeUser(ticket, p) : p;
+    // A user record's own address identifies the employee.
+    if (!data.userSysId && link?.table === 'sys_user') data.userSysId = link.sysId;
+    if (data.userSysId && host) setUserRef({ host, sysId: data.userSysId });
     loadPasted(data);
     importFromPaste(data);
     setTicket(data);
@@ -71,7 +83,7 @@ export function PasteDialog() {
 
     const needUser = stage === 'record' && data.userSysId && host && !data.user?.email && !data.user?.userName;
     if (needUser) return setStage('user');
-    if (tab === 'hardware' && data.userSysId && host && stage !== 'devices') return setStage('devices');
+    if (tab === 'hardware' && data.userSysId && host && stage !== 'devices' && !data.currentDevice) return setStage('devices');
     close();
   };
 
@@ -114,11 +126,11 @@ export function PasteDialog() {
       }
     >
       <div className="space-y-6">
-        {stage === 'record' && (
+        {(stage === 'record' || (stage === 'devices' && !employee)) && (
           <section>
             <div className="mb-2 flex items-center gap-2 text-[14px] font-semibold">
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-[12px] text-white">1</span>
-              {t('Copy the address of the ticket or user in ServiceNow')}
+              {stage === 'devices' ? t('Copy the address of the employee (user page) in ServiceNow') : t('Copy the address of the ticket or user in ServiceNow')}
             </div>
             <Field label={t('ServiceNow address')} help={t('Click the address bar in your ServiceNow tab, press Ctrl+C and paste it here.')}>
               <div className="relative">
@@ -129,7 +141,7 @@ export function PasteDialog() {
             {url && !link && <p className="tk-help !text-amber-700">{t('This is not the address of a ServiceNow record. Open the ticket or user first, then copy the address.')}</p>}
           </section>
         )}
-        {stage !== 'record' && (
+        {stage !== 'record' && ticket && (
           <Notice tone="green" icon={<CheckCircle2 size={16} />} title={t('Filled in from {record}', { record: ticket?.fields.number || ticket?.user?.name || '' })}>
             {stage === 'user' ? t('One more step to add the employee’s email and ID.') : t('Add the employee’s devices, or click Skip.')}
           </Notice>
@@ -149,7 +161,20 @@ export function PasteDialog() {
             >
               {info.icon} {t(info.button)}
             </a>
-            <p className="tk-help">{t('ServiceNow opens with your own login and gives you a small file. Drag that file into the box below (or open it, press Ctrl+A, Ctrl+C and paste it).')}</p>
+            {assetsLink && (
+              <a
+                href={assetsLink}
+                target="_blank"
+                rel="noreferrer"
+                className="ml-2 inline-flex h-10 items-center gap-2 rounded-[10px] border border-ink-200 bg-white px-4 text-[13.5px] font-medium text-ink-800 transition hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-800 dark:text-ink-100"
+              >
+                <Boxes size={15} /> {t('Download assets')}
+              </a>
+            )}
+            <p className="tk-help">
+              {t('ServiceNow opens with your own login and gives you a small file. Drag that file into the box below (or open it, press Ctrl+A, Ctrl+C and paste it).')}
+              {assetsLink && ` ${t('No laptop in the first file? Try "Download assets" — some organisations register laptops as assets.')}`}
+            </p>
           </section>
         )}
 

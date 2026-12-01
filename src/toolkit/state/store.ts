@@ -43,7 +43,9 @@ interface State {
   outputPulse: number;
   /** Standalone mode: the "Paste from ServiceNow" dialog. */
   pasteOpen: boolean;
-  setPasteOpen(v: boolean): void;
+  /** Which step the paste dialog opens on. */
+  pasteStage: 'record' | 'devices';
+  setPasteOpen(v: boolean, stage?: 'record' | 'devices'): void;
   /** Standalone mode: loads pasted ServiceNow data as the current ticket. */
   loadPasted(p: PastedData | null): void;
 
@@ -86,6 +88,7 @@ export const useStore = create<State>((set, get) => {
     tab: TAB_IDS.includes(storage.get<TabId>('tab', 'ticket')) ? storage.get<TabId>('tab', 'ticket') : 'ticket',
     outputPulse: 0,
     pasteOpen: false,
+    pasteStage: 'record',
     recent: storage.get<RecentTicket[]>('recent', []),
     recentTemplates: storage.get<string[]>('recentTemplates', []),
     toasts: [],
@@ -97,8 +100,8 @@ export const useStore = create<State>((set, get) => {
     pulseOutput() {
       set({ outputPulse: get().outputPulse + 1 });
     },
-    setPasteOpen(v) {
-      set({ pasteOpen: v });
+    setPasteOpen(v, stage = 'record') {
+      set({ pasteOpen: v, pasteStage: stage });
     },
     loadPasted(p) {
       const fields: TicketSnapshot['fields'] = {};

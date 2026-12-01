@@ -661,4 +661,12 @@ export const NL: Record<string, string> = {
   'Choose file': 'Bestand kiezen',
   'Drag the downloaded file here, or press Ctrl+V': 'Sleep het gedownloade bestand hierheen, of druk op Ctrl+V',
   'Download does not work? Open the ticket in ServiceNow, select the whole page (Ctrl+A), copy it (Ctrl+C) and paste it here. Check the result — not every field can be read that way.': 'Werkt downloaden niet? Open het ticket in ServiceNow, selecteer de hele pagina (Ctrl+A), kopieer (Ctrl+C) en plak het hier. Controleer het resultaat — niet elk veld kan zo worden gelezen.',
+  'Copy the address of the employee (user page) in ServiceNow': 'Kopieer het adres van de medewerker (gebruikerspagina) in ServiceNow',
+  'Download assets': 'Assets downloaden',
+  'No laptop in the first file? Try "Download assets" — some organisations register laptops as assets.': 'Geen laptop in het eerste bestand? Probeer "Assets downloaden" — sommige organisaties registreren laptops als asset.',
+  'Find current laptop': 'Huidige laptop zoeken',
+  'Laptop names start with': 'Laptopnamen beginnen met',
+  'Used to recognise the laptop in copied ServiceNow text. Separate several with commas, e.g. OLT, ODT.': 'Gebruikt om de laptop te herkennen in gekopieerde ServiceNow-tekst. Meerdere scheiden met komma’s, bijv. OLT, ODT.',
+  'Form settings': 'Formulierinstellingen',
+  'Colours, logo and laptop names': 'Kleuren, logo en laptopnamen',
 };

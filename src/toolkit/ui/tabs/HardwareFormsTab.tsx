@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle, ArrowUpCircle, CheckCircle2, CloudDownload, Download, Eraser, FileDown, ImagePlus, Laptop, Maximize2, MapPin, Package, PenLine,
-  RefreshCw, Trash2, User, UserMinus, UserPlus, Wrench, XCircle,
+  RefreshCw, Search, Trash2, User, UserMinus, UserPlus, Wrench, XCircle,
 } from 'lucide-react';
 import { renderLogo } from '../../core/hardware/logo';
 import { FORM_TYPES, isSwap, ITEMS, pdfFileName, REASONS, validate, type FormType, type HwField } from '../../core/hardware/model';
@@ -309,7 +309,17 @@ export function HardwareFormsTab() {
             </div>
           </Card>
 
-          <Card title={t('Devices')} icon={<Laptop size={18} />}>
+          <Card
+            title={t('Devices')}
+            icon={<Laptop size={18} />}
+            actions={
+              isStandalone() ? (
+                <Button size="sm" variant={form.currentDevice ? 'ghost' : 'secondary'} icon={<Search size={14} />} onClick={() => useStore.getState().setPasteOpen(true, 'devices')}>
+                  {t('Find current laptop')}
+                </Button>
+              ) : undefined
+            }
+          >
             <div className="grid gap-4 sm:grid-cols-2">
               {field('currentDevice', 'Current device', <Laptop size={15} />, { optional: form.type === 'joiner' })}
               {field('newDevice', 'New device', <Laptop size={15} />, { optional: true, placeholder: form.type === 'leaver' ? 'Not needed for a leaver' : 'Type here' })}
@@ -422,7 +432,7 @@ function FormAppearance() {
     reader.readAsDataURL(f);
   };
   return (
-    <Disclosure title={t('Form appearance')} description={t('Colours and logo')} icon={<ImagePlus size={18} />}>
+    <Disclosure title={t('Form settings')} description={t('Colours, logo and laptop names')} icon={<ImagePlus size={18} />}>
       <div className="space-y-5">
         <div>
           <div className="tk-label">{t('Colours')}</div>
@@ -435,6 +445,13 @@ function FormAppearance() {
             </Pill>
           </div>
         </div>
+        <Field label={t('Laptop names start with')} help={t('Used to recognise the laptop in copied ServiceNow text. Separate several with commas, e.g. OLT, ODT.')}>
+          <Input
+            value={prefs.devicePrefixes.join(', ')}
+            onChange={(e) => setPrefs({ devicePrefixes: e.target.value.split(',').map((x) => x.trim()).filter(Boolean) })}
+            placeholder="OLT"
+          />
+        </Field>
         <div>
           <div className="tk-label">{t('Logo')}</div>
           <p className="tk-help !mt-0 mb-3">{t('A built-in Odido wordmark is used. Upload the official logo image for an exact match.')}</p>

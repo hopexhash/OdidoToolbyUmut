@@ -15,6 +15,12 @@ interface Prefs {
   location: string;
   theme: HwForm['theme'];
   logo: string | null;
+  /** Laptop names start with these letters (used to spot devices in pasted text). */
+  devicePrefixes: string[];
+}
+export interface UserRef {
+  host: string;
+  sysId: string;
 }
 
 interface HwState {
@@ -26,6 +32,9 @@ interface HwState {
   importing: boolean;
   lastImport: number | null;
   prefs: Prefs;
+  /** Standalone mode: the employee's ServiceNow record, for the devices download. */
+  userRef: UserRef | null;
+  setUserRef(r: UserRef | null): void;
   patch(p: Partial<HwForm>): void;
   setField(k: HwField, v: string): void;
   importFromServiceNow(): Promise<HwExtract | null>;
@@ -41,7 +50,7 @@ const repName = () => {
   const s = useStore.getState();
   return s.settings.technicianName || s.snapshot?.sessionUser || '';
 };
-const loadPrefs = (): Prefs => ({ location: 'The Hague', theme: 'dark', logo: null, ...storage.get<Partial<Prefs>>('hw.prefs', {}) });
+const loadPrefs = (): Prefs => ({ location: 'The Hague', theme: 'dark', logo: null, devicePrefixes: ['OLT'], ...storage.get<Partial<Prefs>>('hw.prefs', {}) });
 const fresh = (prefs: Prefs): HwForm => ({ ...emptyForm(today(), repName()), location: prefs.location, theme: prefs.theme });
 
 export const useHw = create<HwState>((set, get) => {
@@ -57,6 +66,11 @@ export const useHw = create<HwState>((set, get) => {
     importing: false,
     lastImport: null,
     prefs,
+    userRef: storage.session.get<UserRef | null>('hw.userRef', null),
+    setUserRef(r) {
+      storage.session.set('hw.userRef', r);
+      set({ userRef: r });
+    },
 
     patch(p) {
       const form = { ...get().form, ...p };
@@ -150,8 +164,8 @@ export const useHw = create<HwState>((set, get) => {
       const warnings: string[] = [];
       if (!form.name) warnings.push('The employee could not be found in the pasted text. Fill in the name manually.');
       persist(form);
-      storage.session.set('hw.devices', []);
-      set({ form, devices: [], description: p.description, suggestedType: suggestType(`${p.description} ${p.fields.description || ''}`), warnings, lastImport: Date.now() });
+      storage.session.set('hw.devices', p.devices);
+      set({ form, devices: p.devices, description: p.description, suggestedType: suggestType(`${p.description} ${p.fields.description || ''}`), warnings, lastImport: Date.now() });
     },
 
     manualEntry() {

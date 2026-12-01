@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { emptyForm, longDate, pdfFileName, suggestType, validate } from '../../src/toolkit/core/hardware/model';
 import { buildBookmarklet } from '../../src/shared/bookmarklet';
@@ -51,5 +52,24 @@ describe('pasted ServiceNow user page (Ctrl+A, Ctrl+C)', () => {
     const p = parsePasted('First name\nPeter\nLast name\nJanse\nEmployee number\nEmail\npeter.janse@odido.nl')!;
     expect(p.user?.employeeNumber).toBe('');
     expect(p.user?.email).toBe('peter.janse@odido.nl');
+  });
+});
+
+import { findDeviceNames } from '../../src/toolkit/core/paste';
+
+describe('current laptop', () => {
+  it('spots laptop names by prefix in copied text', () => {
+    expect(findDeviceNames('Configuration item OLTfg1rj64 assigned', ['OLT'])).toEqual(['OLTfg1rj64']);
+    expect(findDeviceNames('BOLT nothing here', ['OLT'])).toEqual([]);
+  });
+  it('fills the current device from a copied user page that mentions the laptop', () => {
+    const p = parsePasted('First name\nPeter\nLast name\nJanse\nEmployee number\nID090403\nAssets\nOLTpj7k2m1 HP EliteBook', { devicePrefixes: ['OLT'] })!;
+    expect(p.currentDevice).toBe('OLTpj7k2m1');
+  });
+  it('reads an asset export (alm_hardware) and uses the CI name', () => {
+    const xml = '<unload><alm_hardware><display_name>HP EliteBook</display_name><ci display_value="OLTpj7k2m1">abc</ci><serial_number>5CG4</serial_number><model_category display_value="Computer">x</model_category></alm_hardware></unload>';
+    const p = parsePasted(xml)!;
+    expect(p.devices[0].name).toBe('OLTpj7k2m1');
+    expect(p.devices[0].computer).toBe(true);
   });
 });

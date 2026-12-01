@@ -71,9 +71,14 @@ export function buildUserLink(host: string, userSysId: string): string {
   return xmlExportUrl(host, 'sys_user', `sys_id=${userSysId}`);
 }
 
-/** The computers assigned to the employee. */
+/** The computers assigned to the employee (CMDB). */
 export function buildDevicesLink(host: string, userSysId: string): string {
   return xmlExportUrl(host, 'cmdb_ci_computer', `assigned_to=${userSysId}^ORDERBYDESCsys_updated_on`);
+}
+
+/** The hardware assets assigned to the employee (Asset Management) — used when computers are registered as assets. */
+export function buildAssetsLink(host: string, userSysId: string): string {
+  return xmlExportUrl(host, 'alm_hardware', `assigned_to=${userSysId}^install_status!=7^ORDERBYDESCsys_updated_on`);
 }
 
 type Flat = Record<string, string>;
@@ -127,7 +132,22 @@ const CHOICES: Record<string, Record<string, string>> = {
 const choice = (field: string, v: string) => (/^-?\d+$/.test(v) && CHOICES[field]?.[v]) || v;
 
 const looksLikeComputerList = (rows: Flat[]) =>
-  rows.length > 0 && rows.every((r) => /^cmdb_ci_(computer|pc_hardware)/.test(r['@table'] || '') || ('name' in r && ('serial_number' in r || 'asset_tag' in r) && !('number' in r) && !('user_name' in r)));
+  rows.length > 0 &&
+  rows.every((r) => /^(cmdb_ci_(computer|pc_hardware)|alm_hardware)$/.test(r['@table'] || '') || ('name' in r && ('serial_number' in r || 'asset_tag' in r) && !('number' in r) && !('user_name' in r)));
+
+function toDevice(r: Flat): DeviceOption {
+  const isAsset = r['@table'] === 'alm_hardware' || ('display_name' in r && !('name' in r));
+  const name = isAsset ? r.ci || r.display_name || '' : r.name || '';
+  const kind = `${r.sys_class_name || ''} ${r.model_category || ''} ${r.model || r.model_id || ''} ${name}`;
+  return {
+    name,
+    model: r.model_id || r.model || '',
+    serial: r.serial_number || '',
+    assetTag: r.asset_tag || '',
+    className: r.model_category || r.sys_class_name || (isAsset ? 'Asset' : 'Computer'),
+    computer: !isAsset || /computer|laptop|notebook|pc\b|workstation|desktop/i.test(kind),
+  };
+}
 
 function fromRecord(rec: Flat): PastedData {
   const g = (k: string) => (rec[k] || '').trim();
@@ -274,8 +294,20 @@ function fromText(text: string): PastedData {
   return { kind: 'text', table: null, fields, user, devices: [], currentDevice: '', description: fields.short_description || '', userSysId: '' };
 }
 
+/** Device names mentioned in pasted text, e.g. "OLTfg1rj64" for the prefix "OLT". */
+export function findDeviceNames(text: string, prefixes: string[]): string[] {
+  const out: string[] = [];
+  for (const raw of prefixes) {
+    const pre = raw.trim().replace(/[^A-Za-z0-9-]/g, '');
+    if (pre.length < 2) continue;
+    const re = new RegExp(`\\b${pre}[A-Za-z0-9-]{3,}\\b`, 'gi');
+    for (const m of text.match(re) || []) if (!out.includes(m)) out.push(m);
+  }
+  return out;
+}
+
 /** Parses whatever the technician pasted. */
-export function parsePasted(text: string): PastedData | null {
+export function parsePasted(text: string, opts: { devicePrefixes?: string[] } = {}): PastedData | null {
   const t = text.trim();
   if (!t) return null;
   let rows: Flat[] = [];
@@ -295,13 +327,18 @@ export function parsePasted(text: string): PastedData | null {
     if (looksLikeComputerList(rows)) {
       return {
         kind, table: 'cmdb_ci_computer', fields: {}, user: null, currentDevice: '', description: '', userSysId: '',
-        devices: rows.map((r) => ({ name: r.name || '', model: r.model_id || '', serial: r.serial_number || '', assetTag: r.asset_tag || '', className: r.sys_class_name || 'Computer', computer: true })),
+        devices: rows.map(toDevice).sort((a, b) => Number(b.computer) - Number(a.computer)),
       };
     }
     return { ...fromRecord(rows[0]), kind };
   }
   const p = fromText(t);
-  return Object.keys(p.fields).length || p.user ? p : null;
+  const names = findDeviceNames(t, opts.devicePrefixes || []);
+  if (names.length) {
+    p.devices = names.map((name) => ({ name, model: '', serial: '', assetTag: '', className: 'Computer', computer: true }));
+    if (names.length === 1) p.currentDevice = names[0];
+  }
+  return Object.keys(p.fields).length || p.user || p.devices.length ? p : null;
 }
 
 /** Combines a ticket paste with the employee record pasted afterwards. */
