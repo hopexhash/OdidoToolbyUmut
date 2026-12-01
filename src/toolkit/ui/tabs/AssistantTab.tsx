@@ -7,6 +7,7 @@ import { searchKnowledge, type KbArticle } from '../../core/sn/related';
 import { useT } from '../../i18n';
 import { useStore } from '../../state/store';
 import { Badge, Button, Card, Empty, Input, Notice, SectionHeader } from '../components/ui';
+import { isStandalone } from '../../env';
 
 function SuggestionList({ title, items, actionable }: { title: string; items: string[]; actionable: boolean }) {
   const t = useT();
@@ -90,7 +91,7 @@ export function AssistantTab() {
     }
   };
   useEffect(() => {
-    if (terms && snapshot?.sysId && kb === null) runKb(terms);
+    if (!isStandalone() && terms && snapshot?.sysId && kb === null) runKb(terms);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [terms, snapshot?.sysId]);
 
@@ -145,7 +146,7 @@ export function AssistantTab() {
         )}
       </Card>
 
-      <Card title={t('Knowledge articles')} icon={<BookOpen size={18} />} description={t('Articles from your own ServiceNow knowledge base.')}>
+      {!isStandalone() && <Card title={t('Knowledge articles')} icon={<BookOpen size={18} />} description={t('Articles from your own ServiceNow knowledge base.')}>
         <form
           className="flex gap-2"
           onSubmit={(e) => {
@@ -176,7 +177,7 @@ export function AssistantTab() {
             {!kb.length && !kbErr && <p className="tk-help">{t('No articles found. Try other words.')}</p>}
           </ul>
         )}
-      </Card>
+      </Card>}
 
       <Card title={t('Ask AI')} icon={<Bot size={18} />} actions={<Badge tone={ready.ok ? 'green' : 'gray'} icon={ready.ok ? <Check size={12} /> : <Lock size={12} />}>{ready.ok ? t('On') : t('Off')}</Badge>}>
         {!ready.ok ? (

@@ -44,7 +44,7 @@ export interface WindowControls {
   width: number;
 }
 
-export function FloatingWindow({ children, minimizedView, closing }: { children: (c: WindowControls) => ReactNode; minimizedView: (c: WindowControls) => ReactNode; closing?: boolean }) {
+export function FloatingWindow({ children, minimizedView, closing, fill }: { children: (c: WindowControls) => ReactNode; minimizedView: (c: WindowControls) => ReactNode; closing?: boolean; fill?: boolean }) {
   const [st, setSt] = useState<WinState>(() => {
     const saved = storage.get<WinState | null>('window', null);
     return saved?.geom ? { ...saved, geom: clamp(saved.geom) } : defaults();
@@ -134,6 +134,12 @@ export function FloatingWindow({ children, minimizedView, closing }: { children:
     width: st.maximized ? window.innerWidth - 24 : st.geom.w,
   };
 
+  if (fill) {
+    // Standalone web page: the toolkit fills the browser window.
+    const c: WindowControls = { ...controls, minimized: false, maximized: true, dragHandleProps: { onPointerDown: () => {}, onDoubleClick: () => {} }, width: window.innerWidth };
+    return <FillWindow controls={c}>{children}</FillWindow>;
+  }
+
   if (st.minimized) {
     return (
       <div className={cx('fixed', closing ? 'animate-tk-out' : 'animate-tk-pop')} style={{ left: Math.max(8, st.geom.x + st.geom.w - 340), top: st.geom.y }}>
@@ -168,6 +174,20 @@ export function FloatingWindow({ children, minimizedView, closing }: { children:
           <div className={cx(handle, 'bottom-0 left-0 h-4 w-4 cursor-nesw-resize')} onPointerDown={startResize('sw')} />
         </>
       )}
+    </div>
+  );
+}
+
+function FillWindow({ controls, children }: { controls: WindowControls; children: (c: WindowControls) => ReactNode }) {
+  const [w, setW] = useState(window.innerWidth);
+  useEffect(() => {
+    const r = () => setW(window.innerWidth);
+    window.addEventListener('resize', r);
+    return () => window.removeEventListener('resize', r);
+  }, []);
+  return (
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-ink-50 dark:bg-ink-950" style={{ cursor: 'auto' }}>
+      {children({ ...controls, width: w })}
     </div>
   );
 }

@@ -8,11 +8,14 @@ import { useT } from '../i18n';
 import { hostAllowed } from '../core/settings';
 import { quickSignature } from '../core/sn/context';
 import { useDerived, useStore, type TabId } from '../state/store';
-import { Badge, cx, IconButton, Logo, ProgressRing, Tooltip } from './components/ui';
+import { Badge, Button, cx, IconButton, Logo, ProgressRing, Tooltip } from './components/ui';
 import { FloatingWindow, type WindowControls } from './FloatingWindow';
 import { OutputPanel } from './OutputPanel';
 import { AuthorizeScreen } from './AuthorizeScreen';
 import { visibility } from './visibility';
+import { isStandalone } from '../env';
+import { PasteDialog } from './PasteDialog';
+import { ClipboardPaste } from 'lucide-react';
 import { TicketTab } from './tabs/TicketTab';
 import { ContactTab } from './tabs/ContactTab';
 import { UpdateTab } from './tabs/UpdateTab';
@@ -49,7 +52,7 @@ function useAuthorized() {
   return useMemo(() => {
     const boot = getBoot();
     const explicit = [...boot.domains.filter((d) => !d.trim().startsWith('*')), ...allowed];
-    return hostAllowed(location.hostname, explicit);
+    return isStandalone() || hostAllowed(location.hostname, explicit);
   }, [allowed]);
 }
 
@@ -105,17 +108,18 @@ export function App() {
   const dark = useDarkMode();
   const authorized = useAuthorized();
   const phase = useOpenState();
-  useAutoRescan(authorized);
+  useAutoRescan(authorized && !isStandalone());
 
   if (phase === 'closed') return null;
   return (
     <div className={cx(dark && 'tk-dark')}>
       <div className="tk-root font-sans text-ink-900 dark:text-ink-100">
-        <FloatingWindow closing={phase === 'closing'} minimizedView={(c) => <MiniBar controls={c} />}>
+        <FloatingWindow fill={isStandalone()} closing={phase === 'closing'} minimizedView={(c) => <MiniBar controls={c} />}>
           {(c) => (
             <>
               <Header controls={c} authorized={authorized} />
               {authorized ? <Body width={c.width} /> : <AuthorizeScreen />}
+              {isStandalone() && <PasteDialog />}
               <Toasts />
             </>
           )}
@@ -193,6 +197,11 @@ function Header({ controls, authorized }: { controls: WindowControls; authorized
           </span>
         </Tooltip>
       )}
+      {isStandalone() ? (
+        <Button variant="primary" icon={<ClipboardPaste size={16} />} onClick={() => useStore.getState().setPasteOpen(true)}>
+          {t('Paste from ServiceNow')}
+        </Button>
+      ) : (
       <div className="flex items-center gap-0.5">
         {authorized && (
           <IconButton label={t('Read the ticket again')} onClick={() => rescan()}>
@@ -209,6 +218,7 @@ function Header({ controls, authorized }: { controls: WindowControls; authorized
           <X size={19} />
         </IconButton>
       </div>
+      )}
     </div>
   );
 }
@@ -351,7 +361,7 @@ function Toasts() {
           </span>
           <div className="min-w-0 flex-1 pt-0.5">
             <div className="text-[13.5px] font-semibold text-ink-900 dark:text-white">{t(x.title)}</div>
-            {x.text && <div className="mt-0.5 text-[12.5px] leading-snug text-ink-600 dark:text-ink-300">{t(x.text)}</div>}
+            {x.text && <div className="mt-0.5 break-words text-[12.5px] leading-snug text-ink-600 dark:text-ink-300">{t(x.text)}</div>}
           </div>
           <button type="button" aria-label={t('Dismiss')} onClick={() => dismissToast(x.id)} className="rounded-md p-1 text-ink-400 hover:bg-ink-100 hover:text-ink-700 dark:hover:bg-ink-800">
             <X size={15} />

@@ -12,6 +12,8 @@ import { useT } from '../../i18n';
 import { useHw } from '../../state/hwStore';
 import { useStore } from '../../state/store';
 import { Badge, Button, Card, cx, Disclosure, Field, Input, Modal, Notice, Pill, SectionHeader, TextArea, Tooltip } from '../components/ui';
+import { isStandalone } from '../../env';
+import { ClipboardPaste } from 'lucide-react';
 
 const TYPE_ICON: Record<FormType, JSX.Element> = {
   joiner: <UserPlus size={20} />,
@@ -94,7 +96,7 @@ export function HardwareFormsTab() {
 
   // Auto-import when opened on a (new) ServiceNow record.
   useEffect(() => {
-    if (manual.current) return;
+    if (manual.current || isStandalone()) return;
     const key = snapshotSysId || 'none';
     if (lastAuto.current === key) return;
     lastAuto.current = key;
@@ -208,12 +210,18 @@ export function HardwareFormsTab() {
     <div ref={rootRef} className="space-y-5">
       <SectionHeader
         title={t('Hardware Forms')}
-        description={t('Generate the Odido Hardware Asset Form from the record you have open in ServiceNow.')}
+        description={isStandalone() ? t('Paste a user or ticket from ServiceNow, check the form and download the PDF.') : t('Generate the Odido Hardware Asset Form from the record you have open in ServiceNow.')}
       />
       <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" icon={<CloudDownload size={16} />} loading={hw.importing} onClick={() => doImport(false)}>
-          {t('Import from ServiceNow')}
-        </Button>
+        {isStandalone() ? (
+          <Button variant="secondary" icon={<ClipboardPaste size={16} />} onClick={() => useStore.getState().setPasteOpen(true)}>
+            {t('Paste from ServiceNow')}
+          </Button>
+        ) : (
+          <Button variant="secondary" icon={<CloudDownload size={16} />} loading={hw.importing} onClick={() => doImport(false)}>
+            {t('Import from ServiceNow')}
+          </Button>
+        )}
         <Button
           variant="ghost"
           icon={<PenLine size={16} />}

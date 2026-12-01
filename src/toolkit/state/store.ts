@@ -4,8 +4,11 @@ import { completion, generateComment, generateWorkNotes } from '../core/generato
 import { loadSettings, saveSettings, type Settings } from '../core/settings';
 import { extractTicket, type TicketSnapshot } from '../core/sn/extract';
 import { safeStringify } from '../core/safeJson';
+import { isStandalone } from '../env';
 import { storage } from '../core/storage';
 import type { Template } from '../core/templates/engine';
+import type { FieldValue } from '../core/sn/extract';
+import type { PastedData } from '../core/paste';
 
 export type TabId = 'ticket' | 'contact' | 'update' | 'templates' | 'assistant' | 'hardware' | 'settings';
 export const TAB_IDS: TabId[] = ['ticket', 'contact', 'update', 'templates', 'assistant', 'hardware', 'settings'];
@@ -38,6 +41,11 @@ interface State {
   toasts: Toast[];
   /** Incremented to draw attention to the output panel. */
   outputPulse: number;
+  /** Standalone mode: the "Paste from ServiceNow" dialog. */
+  pasteOpen: boolean;
+  setPasteOpen(v: boolean): void;
+  /** Standalone mode: loads pasted ServiceNow data as the current ticket. */
+  loadPasted(p: PastedData | null): void;
 
   setTab(t: TabId): void;
   pulseOutput(): void;
@@ -77,6 +85,7 @@ export const useStore = create<State>((set, get) => {
     draft: emptyDraft(settings.language),
     tab: TAB_IDS.includes(storage.get<TabId>('tab', 'ticket')) ? storage.get<TabId>('tab', 'ticket') : 'ticket',
     outputPulse: 0,
+    pasteOpen: false,
     recent: storage.get<RecentTicket[]>('recent', []),
     recentTemplates: storage.get<string[]>('recentTemplates', []),
     toasts: [],
@@ -87,6 +96,24 @@ export const useStore = create<State>((set, get) => {
     },
     pulseOutput() {
       set({ outputPulse: get().outputPulse + 1 });
+    },
+    setPasteOpen(v) {
+      set({ pasteOpen: v });
+    },
+    loadPasted(p) {
+      const fields: TicketSnapshot['fields'] = {};
+      for (const [k, v] of Object.entries(p?.fields || {})) if (v) (fields as Record<string, FieldValue>)[k] = { value: v, display: v, source: 'paste' };
+      const u = p?.user;
+      const snap: TicketSnapshot = {
+        kind: 'unknown', table: p?.table || null, sysId: null, hasGForm: false, hasToken: false, gck: null, url: '', sessionUser: null,
+        fields,
+        user: u ? { sysId: '', name: u.name, firstName: u.firstName, email: u.email, phone: u.phone, mobile: '', userName: u.userName, department: '', location: '', title: '', vip: false } : null,
+        sla: [], warnings: [], sources: p ? ['paste'] : [], scannedAt: Date.now(),
+      };
+      const key = `paste:${fields.number?.value || u?.name || Date.now()}`;
+      const saved = storage.session.get<Draft | null>(`draft.${key}`, null);
+      const lang = get().settings.language;
+      set({ snapshot: snap, draftKey: key, draft: saved ? { ...emptyDraft(lang), ...saved } : emptyDraft(lang) });
     },
 
     updateSettings(patch) {
@@ -217,6 +244,6 @@ export function computeSteps(snapshot: TicketSnapshot | null, draft: Draft, temp
     { id: 3, label: 'What you did', tab: 'update', done: draft.update.actions.length > 0 || !!draft.update.updateText.trim() },
     { id: 4, label: 'Choose template', tab: 'templates', done: !!template },
     { id: 5, label: 'Review notes', done: draft.reviewed && !!notes.trim() },
-    { id: 6, label: 'Insert', done: !!draft.insertedAt },
+    { id: 6, label: isStandalone() ? 'Copy to ticket' : 'Insert', done: !!draft.insertedAt },
   ];
 }

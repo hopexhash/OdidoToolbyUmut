@@ -10,8 +10,10 @@ import { useT } from '../../i18n';
 import { useStore } from '../../state/store';
 import { Badge, Button, Card, cx, Disclosure, Empty, Field, Input, Notice, SectionHeader, TextArea, Tooltip } from '../components/ui';
 import { NextStep } from '../components/NextStep';
+import { isStandalone } from '../../env';
+import { ClipboardPaste, PenLine } from 'lucide-react';
 
-const SOURCE = { g_form: 'Read from the ticket form', rest: 'Read from ServiceNow', dom: 'Read from the page', title: 'Read from the page title', user: 'Read from the user profile' } as const;
+const SOURCE = { g_form: 'Read from the ticket form', rest: 'Read from ServiceNow', dom: 'Read from the page', title: 'Read from the page title', user: 'Read from the user profile', paste: 'Pasted from ServiceNow' } as const;
 
 /** A ticket value the technician can correct. Edits only change the generated notes. */
 export function EditableField({ k, label, multiline, icon, placeholder }: { k: FieldKey; label: string; multiline?: boolean; icon?: JSX.Element; placeholder?: string }) {
@@ -60,7 +62,21 @@ function priorityTone(p: string): 'red' | 'amber' | 'gray' {
 
 export function TicketTab() {
   const t = useT();
-  const { snapshot, scanning, rescan, draft } = useStore();
+  const { snapshot, scanning, rescan, draft, setPasteOpen, loadPasted } = useStore();
+  if (!snapshot && isStandalone())
+    return (
+      <Empty icon={<ClipboardPaste size={26} />} title={t('Start with a ServiceNow ticket')}>
+        {t('Paste the ticket from ServiceNow and everything is filled in for you.')}
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <Button variant="primary" icon={<ClipboardPaste size={16} />} onClick={() => setPasteOpen(true)}>
+            {t('Paste from ServiceNow')}
+          </Button>
+          <Button icon={<PenLine size={16} />} onClick={() => loadPasted(null)}>
+            {t('Fill in by hand')}
+          </Button>
+        </div>
+      </Empty>
+    );
   if (!snapshot)
     return (
       <Empty icon={scanning ? <RefreshCw size={26} className="animate-spin" /> : <ScanSearch size={26} />} title={scanning ? t('Reading the ticket…') : t('No ticket loaded yet')}>
@@ -100,7 +116,7 @@ export function TicketTab() {
           {u?.vip && <Badge tone="red">VIP</Badge>}
           <span className="flex-1" />
           <span className="flex items-center gap-1 text-[12px] text-ink-400">
-            <Clock size={12} /> {t(SOURCE[snapshot.hasGForm ? 'g_form' : snapshot.sources.includes('rest') ? 'rest' : 'dom'])} · {new Date(snapshot.scannedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            <Clock size={12} /> {snapshot.sources.length ? t(SOURCE[snapshot.hasGForm ? 'g_form' : snapshot.sources.includes('paste') ? 'paste' : snapshot.sources.includes('rest') ? 'rest' : 'dom']) : t('Filled in by hand')} · {new Date(snapshot.scannedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </span>
         </div>
         <h3 className="mt-3 text-[18px] font-semibold leading-snug text-ink-900 dark:text-white">{fieldValue(snapshot, draft, 'short_description') || t('No short description')}</h3>

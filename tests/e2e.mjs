@@ -64,7 +64,8 @@ async function newPage() {
     const p = new URL(route.request().url()).pathname.replace('/itsm/', '');
     try {
       const body = readFileSync(join(dist, p));
-      await route.fulfill({ body, contentType: p.endsWith('.json') ? 'application/json' : 'text/javascript' });
+      const types = { json: 'application/json', html: 'text/html', css: 'text/css', woff2: 'font/woff2', woff: 'font/woff', js: 'text/javascript' };
+      await route.fulfill({ body, contentType: types[p.split('.').pop()] || 'text/javascript' });
     } catch {
       await route.fulfill({ status: 404, body: 'nf' });
     }
@@ -79,11 +80,14 @@ async function newPage() {
       if (p === `/api/now/table/sys_user/${CHLOE_ID}`)
         return json(Object.fromEntries(Object.entries({ name: 'Chloe Behr', first_name: 'Chloe', user_name: 'ID080474', employee_number: '', email: 'chloe.behr@odido.nl', mobile_phone: '', phone: '' }).map(([k, v]) => [k, da(v)])));
       if (p.startsWith('/api/now/table/sys_user/')) return json(Object.fromEntries(Object.entries(USER).map(([k, v]) => [k, da(v)])));
+      if (p === `/api/now/table/sc_req_item/${RITM_ID}` && url.searchParams.get('sysparm_display_value') === 'true')
+        // Data link opened by the technician in the standalone flow (display values, dot-walked fields)
+        return json({ number: 'RITM0012345', short_description: 'Leaver – return laptop and accessories', cat_item: 'Hardware return', requested_for: 'Chloe Behr', 'requested_for.name': 'Chloe Behr', 'requested_for.first_name': 'Chloe', 'requested_for.user_name': 'ID080474', 'requested_for.employee_number': '', 'requested_for.email': 'chloe.behr@odido.nl', 'requested_for.mobile_phone': '', state: 'Open', priority: '4 - Low' });
       if (p === `/api/now/table/sc_req_item/${RITM_ID}`)
         return json({ number: da('RITM0012345'), requested_for: da(CHLOE_ID, 'Chloe Behr'), short_description: da('Leaver – return laptop and accessories'), cat_item: da('', 'Hardware return'), description: da('') });
       if (p.startsWith('/api/now/table/sc_task/')) return route.fulfill({ status: 403, contentType: 'application/json', body: '{"error":{"message":"User Not Authorized"}}' });
       if (p === '/api/now/table/cmdb_ci_computer')
-        return json(url.searchParams.get('sysparm_query').includes(CHLOE_ID) ? [{ name: 'OLTfg1rj64', asset_tag: 'P000874', serial_number: '5CG3211XYZ', model_id: 'HP EliteBook 840 G10', sys_class_name: 'Computer' }] : []);
+        return json(/5137153cc611227c000bbd1bd8cd2005|ID080474/.test(url.searchParams.get('sysparm_query')) ? [{ name: 'OLTfg1rj64', asset_tag: 'P000874', serial_number: '5CG3211XYZ', model_id: 'HP EliteBook 840 G10', sys_class_name: 'Computer' }] : []);
       if (p === '/api/now/table/task_sla')
         return json([{ sla: 'Resolution P2 (8h)', stage: 'In progress', has_breached: 'false', planned_end_time: '2026-11-23 17:00:00', business_percentage: '62.5', business_time_left: '3 Hours' }]);
       if (p === '/api/now/table/kb_knowledge') return json([{ sys_id: 'a'.repeat(32), number: 'KB0010042', short_description: 'Troubleshooting GlobalProtect VPN disconnects' }]);
@@ -413,6 +417,76 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
   await page.evaluate(hwBookmarklet(['dev-test.service-now.com']));
   await tk(page).locator('text=No ServiceNow record was found').waitFor({ timeout: 10000 });
   check('hardware: clear warning when no record is open', true);
+  await ctx.close();
+}
+
+// ───────────── 6. Standalone web version (bookmarklets blocked) ─────────────
+{
+  const { page, ctx } = await newPage();
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://toolkit.test' });
+  const app = page.locator('#root');
+  await page.goto(`${HOST}app.html`);
+  await app.locator('text=Start with a ServiceNow ticket').waitFor({ timeout: 10000 });
+  check('standalone: web version opens as a normal page', true);
+  const appFont = await app.locator('text=ITSM Toolkit').first().evaluate((e) => getComputedStyle(e).fontFamily);
+  check('standalone: Poppins font', appFont.includes('Poppins'), appFont);
+
+  // Step 1-3: address → data link → paste
+  await app.getByRole('button', { name: 'Paste from ServiceNow' }).first().click();
+  await app.getByRole('textbox', { name: 'ServiceNow address' }).fill(`${SN}/now/nav/ui/classic/params/target/sc_req_item.do%3Fsys_id%3D${RITM_ID}`);
+  const href = await app.getByRole('link', { name: 'Open the data page' }).getAttribute('href');
+  check('standalone: data link built from the record address', href.startsWith(`${SN}/api/now/table/sc_req_item/${RITM_ID}?`) && href.includes('requested_for.user_name'));
+  const dataPage = await ctx.newPage();
+  await dataPage.goto(href);
+  const copied = await dataPage.evaluate(() => document.body.innerText);
+  await dataPage.close();
+  await app.getByRole('textbox', { name: 'Pasted ServiceNow data' }).fill(copied);
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: join(shots, '10-standalone-paste.png') });
+  await app.getByRole('button', { name: 'Fill in', exact: true }).click();
+  await app.locator('text=Leaver – return laptop and accessories').first().waitFor({ timeout: 5000 });
+  const v1 = await app.locator('input').evaluateAll((els) => els.map((e) => e.value));
+  check('standalone: ticket + user filled in from the pasted data', v1.includes('Chloe Behr') && v1.includes('chloe.behr@odido.nl'), v1.slice(0, 4).join(' | '));
+
+  // Notes → copy out
+  await app.getByRole('button', { name: 'Contact User' }).click();
+  await app.getByRole('radio', { name: /Microsoft Teams/ }).click();
+  await app.getByRole('button', { name: 'Reached the user' }).click();
+  await app.getByRole('button', { name: 'Copy work notes' }).click();
+  const clip = await page.evaluate(() => navigator.clipboard.readText());
+  check('standalone: work notes copied to the clipboard', clip.includes('Contact via Teams with Chloe Behr'), clip.split('\n')[0]);
+  check('standalone: no "Insert into ServiceNow" (cannot reach the ticket)', !(await app.textContent()).includes('Insert into ServiceNow'));
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(shots, '11-standalone-notes.png') });
+
+  // Hardware form via paste + optional devices step
+  await app.getByRole('button', { name: 'Hardware Forms' }).click();
+  await app.getByRole('button', { name: 'Paste from ServiceNow' }).nth(1).click();
+  await app.getByRole('textbox', { name: 'Pasted ServiceNow data' }).fill(copied);
+  await app.getByRole('button', { name: 'Fill in', exact: true }).click();
+  const devLink = await app.getByRole('link', { name: /Open the devices page/ }).getAttribute('href');
+  const devPage = await ctx.newPage();
+  await devPage.goto(devLink);
+  const devText = await devPage.evaluate(() => document.body.innerText);
+  await devPage.close();
+  await app.getByRole('textbox', { name: 'Pasted ServiceNow data' }).fill(devText);
+  await app.getByRole('button', { name: 'Fill in', exact: true }).click();
+  await page.waitForTimeout(300);
+  const hv = async (label) => app.getByRole('textbox', { name: label, exact: true }).inputValue();
+  check('standalone: hardware form filled (name, ID, ticket, device)', (await hv('Employee name')) === 'Chloe Behr' && (await hv('Employee ID')) === 'ID080474' && (await hv('ServiceNow reference')) === 'RITM0012345' && (await hv('Current device')) === 'OLTfg1rj64');
+  await app.getByRole('radio', { name: 'Leaver' }).click();
+  const [dl] = await Promise.all([page.waitForEvent('download'), app.getByRole('button', { name: 'Generate PDF' }).first().click()]);
+  check('standalone: hardware PDF downloaded', dl.suggestedFilename() === 'Odido_Hardware_Form_Chloe_Behr_RITM0012345.pdf');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(shots, '12-standalone-hardware.png') });
+
+  // Fallback: plain page text
+  await app.getByRole('button', { name: 'Paste from ServiceNow' }).nth(1).click();
+  await app.getByRole('textbox', { name: 'Pasted ServiceNow data' }).fill('Requested Item\nNumber\nRITM0099999\nRequested for\nJan Jansen\nE-mail\njan.jansen@odido.nl\nShort description\nNew starter laptop');
+  await app.getByRole('button', { name: 'Fill in', exact: true }).click();
+  await page.waitForTimeout(300);
+  check('standalone: plain copied page text also works', (await hv('Employee name')) === 'Jan Jansen' && (await hv('ServiceNow reference')) === 'RITM0099999');
+  check('standalone: never invents missing values', (await hv('Employee ID')) === '' && (await hv('Current device')) === '');
   await ctx.close();
 }
 

@@ -10,6 +10,7 @@ import { getBoot, VERSION } from '../../boot';
 import { useT } from '../../i18n';
 import { useStore } from '../../state/store';
 import { Badge, Button, Card, cx, Disclosure, Dropdown, Empty, Field, Input, Notice, SectionHeader, Switch, TextArea } from '../components/ui';
+import { isStandalone } from '../../env';
 
 type Section = 'general' | 'servicenow' | 'ai' | 'history' | 'data' | 'about';
 const SECTIONS: { id: Section; label: string; icon: JSX.Element }[] = [
@@ -38,7 +39,7 @@ export function SettingsTab() {
     <div>
       <SectionHeader title={t('Settings')} description={t('Personalise the toolkit. Changes are saved automatically.')} />
       <div className="mb-6 flex flex-wrap gap-1 rounded-2xl bg-ink-100 p-1 dark:bg-ink-850" role="tablist">
-        {SECTIONS.map((s) => (
+        {SECTIONS.filter((s) => !(isStandalone() && s.id === 'servicenow')).map((s) => (
           <button
             key={s.id}
             type="button"

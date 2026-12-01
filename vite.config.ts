@@ -7,5 +7,10 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
-  build: { outDir: 'dist', emptyOutDir: true, target: 'es2019' },
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
+    target: 'es2019',
+    rollupOptions: { input: { index: 'index.html', app: 'app.html' } },
+  },
 });

@@ -3,7 +3,7 @@ import { detectContext, type GlideForm, type SnContext, type UiKind } from './co
 import { deepQuery, deepQueryAll, readElementValue } from './dom';
 import { dv, SnRest, SnRestError, type DisplayAll } from './rest';
 
-export type ValueSource = 'g_form' | 'rest' | 'dom' | 'title' | 'user';
+export type ValueSource = 'g_form' | 'rest' | 'dom' | 'title' | 'user' | 'paste';
 
 export interface FieldValue {
   value: string;

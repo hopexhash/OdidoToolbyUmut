@@ -117,3 +117,24 @@ Nothing is ever guessed: missing values stay empty and are marked *Not found*. A
 *Form appearance* lets you switch between **Dark** (like the original) and **Light** (printer friendly) and upload the official Odido logo
 (PNG/JPG/SVG, max 400 KB, stored in this browser only). The fixed document texts (agreement and articles) are in
 `src/toolkit/core/hardware/model.ts` (`DOC`).
+
+## 8. Web version (when bookmarks are blocked)
+
+Some organisations block bookmark scripts (`javascript:` bookmarks) by browser policy — clicking the bookmark then does nothing.
+Use the web version instead: **`https://<your host>/app.html`** (link on the install page). It is a normal website, so you
+can add it to your favorites with **Ctrl + D**. `app.html?section=hardware` opens Hardware Forms directly.
+
+A normal website cannot read your ServiceNow tab, so data comes in by copy & paste:
+
+1. In ServiceNow, open the ticket or user and copy the address (click the address bar, Ctrl + C).
+2. In the toolkit click **Paste from ServiceNow**, paste the address, and click **Open the data page**.
+   This opens a ServiceNow REST page in a new tab with *your own* login and permissions.
+3. On that page press **Ctrl + A**, **Ctrl + C**, go back and paste. Click **Fill in**.
+4. (Hardware Forms, optional) open the *devices page* the same way to fill in the employee's current computer.
+
+Fallback: select the whole ServiceNow page (Ctrl + A), copy and paste it — the toolkit reads the labels it recognises.
+Work notes and customer replies are copied out with **Copy work notes / Copy customer reply** and pasted into the ticket.
+Nothing is ever saved in ServiceNow by the toolkit.
+
+> If the data page shows an error, your account may not have REST API access; use the page-text fallback or ask
+> your ServiceNow admin about the `snc_platform_rest_api_access` role.

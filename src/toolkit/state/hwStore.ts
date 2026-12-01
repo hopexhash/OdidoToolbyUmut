@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { toIsoDate } from '../core/dates';
 import { extractHardwareInfo, type DeviceOption, type HwExtract } from '../core/hardware/extract';
-import { emptyForm, type HwField, type HwForm } from '../core/hardware/model';
+import { emptyForm, suggestType, type HwField, type HwForm } from '../core/hardware/model';
+import type { PastedData } from '../core/paste';
 import { storage } from '../core/storage';
 import { useStore } from './store';
 
@@ -28,6 +29,8 @@ interface HwState {
   patch(p: Partial<HwForm>): void;
   setField(k: HwField, v: string): void;
   importFromServiceNow(): Promise<HwExtract | null>;
+  /** Standalone mode: fills the form from pasted ServiceNow data. */
+  importFromPaste(p: PastedData): void;
   manualEntry(): void;
   clear(): void;
   setPrefs(p: Partial<Prefs>): void;
@@ -101,6 +104,54 @@ export const useHw = create<HwState>((set, get) => {
       } finally {
         set({ importing: false });
       }
+    },
+
+    importFromPaste(p) {
+      // A pasted list of computers only adds device choices.
+      if (p.devices.length && !p.user && !Object.keys(p.fields).length) {
+        const first = p.devices.find((d) => d.computer) || p.devices[0];
+        const form = { ...get().form };
+        if (!form.currentDevice && first) {
+          form.currentDevice = first.name || first.serial;
+          form.fromServiceNow = { ...form.fromServiceNow, currentDevice: true };
+        }
+        persist(form);
+        storage.session.set('hw.devices', p.devices);
+        set({ form, devices: p.devices });
+        return;
+      }
+      const base = fresh(get().prefs);
+      const keep = get().form;
+      const values: Partial<Record<HwField, string>> = {
+        name: p.user?.name,
+        employeeId: p.user?.employeeNumber || p.user?.userName,
+        email: p.user?.email || p.fields.email,
+        phone: p.user?.phone || p.fields.phone,
+        reference: p.fields.number,
+        currentDevice: p.currentDevice,
+      };
+      const fromServiceNow: HwForm['fromServiceNow'] = {};
+      const label = p.fields.number || p.user?.name || '';
+      const form: HwForm = {
+        ...base,
+        type: keep.recordLabel && keep.recordLabel === label ? keep.type : '',
+        location: keep.location || base.location,
+        representative: keep.representative || base.representative,
+        recordSysId: null,
+        recordLabel: label,
+        fromServiceNow,
+      };
+      for (const [k, v] of Object.entries(values) as [HwField, string | undefined][]) {
+        if (v && v.trim()) {
+          form[k] = v.trim();
+          fromServiceNow[k] = true;
+        }
+      }
+      const warnings: string[] = [];
+      if (!form.name) warnings.push('The employee could not be found in the pasted text. Fill in the name manually.');
+      persist(form);
+      storage.session.set('hw.devices', []);
+      set({ form, devices: [], description: p.description, suggestedType: suggestType(`${p.description} ${p.fields.description || ''}`), warnings, lastImport: Date.now() });
     },
 
     manualEntry() {

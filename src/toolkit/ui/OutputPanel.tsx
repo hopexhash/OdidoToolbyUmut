@@ -6,6 +6,7 @@ import { insertJournal, type InsertResult } from '../core/sn/insert';
 import { useT } from '../i18n';
 import { useDerived, useStore } from '../state/store';
 import { AnimatedCheck, Button, cx, Notice, Tooltip } from './components/ui';
+import { isStandalone } from '../env';
 
 type Kind = 'work_notes' | 'comments';
 
@@ -43,11 +44,13 @@ export function OutputPanel({ side }: { side: boolean }) {
       else d.commentsManual = null;
     });
 
-  const copy = async () => {
+  const copy = async (k: Kind = view) => {
     markReviewed();
-    if (!text.trim()) return toast('info', 'Nothing to copy yet', 'Fill in the steps first — your notes appear here automatically.');
-    const ok = await copyText(text);
-    if (ok) toast('success', view === 'work_notes' ? 'Work notes copied' : 'Customer reply copied', 'Paste it anywhere with Ctrl+V.');
+    const txt = k === 'work_notes' ? workNotes : comments;
+    if (!txt.trim()) return toast('info', 'Nothing to copy yet', 'Fill in the steps first — your notes appear here automatically.');
+    const ok = await copyText(txt);
+    if (ok && isStandalone()) patchDraft((d) => void (d.insertedAt = Date.now()));
+    if (ok) toast('success', k === 'work_notes' ? 'Work notes copied' : 'Customer reply copied', isStandalone() ? 'Paste it into the ticket in ServiceNow with Ctrl+V and click Save.' : 'Paste it anywhere with Ctrl+V.');
     else toast('error', 'Copying was blocked by your browser', 'Select the text and press Ctrl+C instead.');
   };
 
@@ -217,6 +220,19 @@ export function OutputPanel({ side }: { side: boolean }) {
               ))}
           </div>
 
+          {isStandalone() ? (
+            <div className="shrink-0 space-y-2.5 border-t border-ink-100 px-5 pb-5 pt-4 dark:border-ink-800">
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="primary" size="lg" icon={<Copy size={16} />} onClick={() => copy('work_notes')} className="!px-3">
+                  <span className="truncate">{t('Copy work notes')}</span>
+                </Button>
+                <Button variant="primary" size="lg" icon={<Copy size={16} />} onClick={() => copy('comments')} className="!px-3">
+                  <span className="truncate">{t('Copy customer reply')}</span>
+                </Button>
+              </div>
+              <p className="text-center text-[12px] leading-snug text-ink-500 dark:text-ink-400">{t('Paste each text into the ticket in ServiceNow (Ctrl+V), then click Save.')}</p>
+            </div>
+          ) : (
           <div className="shrink-0 space-y-3 border-t border-ink-100 px-5 pb-5 pt-4 dark:border-ink-800">
             <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
               <span className="text-ink-500 dark:text-ink-400">{t('Insert')}:</span>
@@ -235,7 +251,7 @@ export function OutputPanel({ side }: { side: boolean }) {
             </div>
             <div className="flex gap-2">
               <Tooltip label={copyLabel} side="top" align="left">
-                <Button variant="secondary" size="lg" icon={<Copy size={16} />} onClick={copy} className="shrink-0 !px-4" aria-label={copyLabel}>
+                <Button variant="secondary" size="lg" icon={<Copy size={16} />} onClick={() => copy()} className="shrink-0 !px-4" aria-label={copyLabel}>
                   {t('Copy')}
                 </Button>
               </Tooltip>
@@ -253,6 +269,7 @@ export function OutputPanel({ side }: { side: boolean }) {
             </div>
             <p className="text-center text-[12px] leading-snug text-ink-500 dark:text-ink-400">{t('Nothing is saved automatically. Check the ticket, then click Save in ServiceNow.')}</p>
           </div>
+          )}
         </>
       )}
     </aside>
