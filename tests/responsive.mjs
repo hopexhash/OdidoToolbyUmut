@@ -122,6 +122,29 @@ for (const [name, w, h, touch] of SIZES) {
     issues.forEach((i) => problems.push(`${name} / ${label}: ${i}`));
     await page.screenshot({ path: join(shots, `${LANG}-${name}-${id}.png`), fullPage: false });
   }
+  // "More" sheet: everything in it (incl. Appearance and Language) must sit above the bottom bar, also on a short screen
+  if (mobile && w < 768) {
+    for (const hh of [h, 560]) {
+      await page.setViewportSize({ width: w, height: hh });
+      await app.getByRole('button', { name: L.more, exact: true }).click();
+      await page.waitForTimeout(400);
+      const r = await page.evaluate(() => {
+        const host = document.querySelector('#root');
+        const nav = host.querySelector('nav[aria-label]');
+        const groups = [...host.querySelectorAll('[role=radiogroup]')].filter((g) => g.closest('.overflow-y-auto') && !g.closest('main'));
+        const last = groups[groups.length - 1];
+        const sheet = last && last.closest('.overflow-y-auto');
+        if (sheet) sheet.scrollTop = sheet.scrollHeight;
+        return { navTop: nav.getBoundingClientRect().top, bottom: last ? last.getBoundingClientRect().bottom : null, top: sheet ? sheet.getBoundingClientRect().top : null };
+      });
+      if (r.bottom == null || r.bottom > r.navTop + 1) problems.push(`${name} (${hh}px high) / More sheet: language switch hidden behind the bottom bar`);
+      if (r.top != null && r.top < 0) problems.push(`${name} (${hh}px high) / More sheet runs off the top of the screen`);
+      if (hh === h) await page.screenshot({ path: join(shots, `${LANG}-${name}-more.png`) });
+      await app.getByRole('button', { name: L.more, exact: true }).click();
+      await page.waitForTimeout(250);
+    }
+    await page.setViewportSize({ width: w, height: h });
+  }
   // Paste dialog + enlarged preview
   await go('Hardware Forms');
   await app.getByRole('radio', { name: /Swap Defect/ }).click();

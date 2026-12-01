@@ -447,8 +447,12 @@ function BottomNav() {
   return (
     <>
       {more && (
-        <div className="absolute inset-0 z-40 flex animate-tk-fade flex-col justify-end bg-ink-900/25" onClick={() => setMore(false)}>
-          <div className="animate-tk-rise rounded-t-3xl bg-white p-3 pb-[calc(76px+env(safe-area-inset-bottom))] shadow-window dark:bg-ink-880" onClick={(e) => e.stopPropagation()}>
+        <div className="absolute inset-0 z-40 animate-tk-fade bg-ink-900/25" onClick={() => setMore(false)} />
+      )}
+      <div className="relative z-50 shrink-0">
+        {more && (
+          // Anchored right on top of the bottom bar, so it never slides behind it, whatever height the browser gives the page.
+          <div className="tk-noscroll absolute inset-x-0 bottom-full max-h-[calc(100dvh-150px)] animate-tk-rise overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-3 pb-4 shadow-window dark:bg-ink-880">
             <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-ink-200 dark:bg-ink-700" />
             {MORE_TABS.map((id) => {
               const n = NAV.find((x) => x.id === id)!;
@@ -475,16 +479,17 @@ function BottomNav() {
               <div className="mb-2 mt-3 text-[12px] font-medium text-ink-500 dark:text-ink-400">{t('Language')}</div>
               <LanguageSwitch />
             </div>
+
           </div>
-        </div>
-      )}
+        )}
       <nav
         aria-label={t('Sections')}
-        className="relative z-50 flex shrink-0 items-stretch gap-1 border-t border-ink-200/70 bg-white/95 px-2 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur dark:border-ink-800 dark:bg-ink-925/95"
+        className="relative flex items-stretch gap-1 border-t border-ink-200/70 bg-white/95 px-2 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur dark:border-ink-800 dark:bg-ink-925/95"
       >
         {MAIN_TABS.map((m) => item(tab === m.id && !more, m.icon(21), t(m.short), () => (setTab(m.id), setMore(false)), t(NAV.find((n) => n.id === m.id)!.label)))}
         {item(inMore || more, <Menu size={21} />, t('More'), () => setMore(!more))}
       </nav>
+      </div>
     </>
   );
 }
