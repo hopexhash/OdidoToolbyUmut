@@ -667,4 +667,6 @@ export const NL: Record<string, string> = {
   'Light (standard)': 'Licht (standaard)',
   'Form settings': 'Formulierinstellingen',
   'Colours, logo and laptop names': 'Kleuren, logo en laptopnamen',
+  'This list is empty: no devices are linked to this employee there. Try the other download button, or type the laptop name yourself.': 'Deze lijst is leeg: er zijn daar geen apparaten aan deze medewerker gekoppeld. Probeer de andere downloadknop, of typ de laptopnaam zelf.',
+  'ServiceNow returned an empty list. Check that you copied the right address.': 'ServiceNow gaf een lege lijst terug. Controleer of je het juiste adres hebt gekopieerd.',
 };

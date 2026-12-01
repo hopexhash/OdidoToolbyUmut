@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Boxes, CheckCircle2, ClipboardPaste, Download, FileUp, Info, Laptop, Link2, User } from 'lucide-react';
-import { buildAssetsLink, buildDataLink, buildDevicesLink, buildUserLink, mergeUser, parsePasted, type PastedData } from '../core/paste';
+import { buildAssetsLink, buildDataLink, buildDevicesLink, buildUserLink, isEmptyExport, mergeUser, parsePasted, type PastedData } from '../core/paste';
 import { storage } from '../core/storage';
 import { useT } from '../i18n';
 import { useHw } from '../state/hwStore';
@@ -55,6 +55,15 @@ export function PasteDialog() {
   };
 
   const apply = (input = text) => {
+    if (isEmptyExport(input)) {
+      setText('');
+      setError(
+        stage === 'devices'
+          ? t('This list is empty: no devices are linked to this employee there. Try the other download button, or type the laptop name yourself.')
+          : t('ServiceNow returned an empty list. Check that you copied the right address.'),
+      );
+      return;
+    }
     const p = parsePasted(input, { devicePrefixes: prefixes });
     if (!p) {
       setError(t('No ServiceNow information was found. Use the downloaded file or copy the whole page (Ctrl+A, Ctrl+C).'));

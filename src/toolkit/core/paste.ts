@@ -71,14 +71,26 @@ export function buildUserLink(host: string, userSysId: string): string {
   return xmlExportUrl(host, 'sys_user', `sys_id=${userSysId}`);
 }
 
-/** The computers assigned to the employee (CMDB). */
+/**
+ * Devices linked to the employee. Searches every CI class (not only computers) and
+ * the three standard person fields, because organisations link laptops differently.
+ * These are all base fields of cmdb_ci, so the query is always valid.
+ */
 export function buildDevicesLink(host: string, userSysId: string): string {
-  return xmlExportUrl(host, 'cmdb_ci_computer', `assigned_to=${userSysId}^ORDERBYDESCsys_updated_on`);
+  const u = userSysId;
+  return `${xmlExportUrl(host, 'cmdb_ci', `assigned_to=${u}^ORowned_by=${u}^ORmanaged_by=${u}^ORDERBYDESCsys_updated_on`)}&sysparm_record_count=50`;
 }
 
-/** The hardware assets assigned to the employee (Asset Management) — used when computers are registered as assets. */
+/** Assets linked to the employee (Asset Management, all asset classes, not retired). */
 export function buildAssetsLink(host: string, userSysId: string): string {
-  return xmlExportUrl(host, 'alm_hardware', `assigned_to=${userSysId}^install_status!=7^ORDERBYDESCsys_updated_on`);
+  const u = userSysId;
+  return `${xmlExportUrl(host, 'alm_asset', `assigned_to=${u}^ORowned_by=${u}^ORmanaged_by=${u}^install_status!=7^ORDERBYDESCsys_updated_on`)}&sysparm_record_count=50`;
+}
+
+/** True when the pasted text is an empty ServiceNow export (e.g. "<xml/>"). */
+export function isEmptyExport(text: string): boolean {
+  const t = text.slice(text.indexOf('<')).trim();
+  return /^<(\?xml[^>]*\?>\s*)?<(xml|unload)[^>]*(\/>|>\s*<\/(xml|unload)>)\s*$/i.test(t) || /^<xml\s*\/>$/i.test(t);
 }
 
 type Flat = Record<string, string>;
@@ -133,10 +145,10 @@ const choice = (field: string, v: string) => (/^-?\d+$/.test(v) && CHOICES[field
 
 const looksLikeComputerList = (rows: Flat[]) =>
   rows.length > 0 &&
-  rows.every((r) => /^(cmdb_ci_(computer|pc_hardware)|alm_hardware)$/.test(r['@table'] || '') || ('name' in r && ('serial_number' in r || 'asset_tag' in r) && !('number' in r) && !('user_name' in r)));
+  rows.every((r) => /^(cmdb_ci(_.*)?|alm_(asset|hardware))$/.test(r['@table'] || '') || ('name' in r && ('serial_number' in r || 'asset_tag' in r) && !('number' in r) && !('user_name' in r)));
 
 function toDevice(r: Flat): DeviceOption {
-  const isAsset = r['@table'] === 'alm_hardware' || ('display_name' in r && !('name' in r));
+  const isAsset = /^alm_/.test(r['@table'] || '') || ('display_name' in r && !('name' in r));
   const name = isAsset ? r.ci || r.display_name || '' : r.name || '';
   const kind = `${r.sys_class_name || ''} ${r.model_category || ''} ${r.model || r.model_id || ''} ${name}`;
   return {
@@ -145,7 +157,7 @@ function toDevice(r: Flat): DeviceOption {
     serial: r.serial_number || '',
     assetTag: r.asset_tag || '',
     className: r.model_category || r.sys_class_name || (isAsset ? 'Asset' : 'Computer'),
-    computer: !isAsset || /computer|laptop|notebook|pc\b|workstation|desktop/i.test(kind),
+    computer: /computer|laptop|notebook|pc\b|workstation|desktop|macbook|elitebook|latitude|thinkpad|surface/i.test(kind) || (!isAsset && !r.sys_class_name),
   };
 }
 

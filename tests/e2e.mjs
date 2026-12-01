@@ -80,11 +80,11 @@ async function newPage() {
         return unload(`<sc_req_item action="INSERT_OR_UPDATE"><number>RITM0012345</number><requested_for display_value="Chloe Behr">${CHLOE_ID}</requested_for><short_description>Leaver – return laptop and accessories</short_description><state>1</state><priority>4</priority><sys_id>${RITM_ID}</sys_id></sc_req_item>`);
       if (p === '/sys_user_list.do' && q.includes(CHLOE_ID))
         return unload(`<sys_user action="INSERT_OR_UPDATE"><name>Chloe Behr</name><first_name>Chloe</first_name><user_name>ID080474</user_name><employee_number/><email>chloe.behr@odido.nl</email><mobile_phone/><sys_id>${CHLOE_ID}</sys_id></sys_user>`);
-      if (p === '/cmdb_ci_computer_list.do' && q.includes(CHLOE_ID))
-        return unload(`<cmdb_ci_computer action="INSERT_OR_UPDATE"><name>OLTfg1rj64</name><serial_number>5CG3211XYZ</serial_number><asset_tag>P000874</asset_tag><model_id display_value="HP EliteBook 840 G10">0a1b</model_id><sys_id>c0ffee00c0ffee00c0ffee00c0ffee00</sys_id></cmdb_ci_computer>`);
-      if (p === '/alm_hardware_list.do' && q.includes('7f621998db2073003ef1e0a1ca961937'))
-        return unload(`<alm_hardware action="INSERT_OR_UPDATE"><display_name>HP EliteBook 840 G10 - 5CG4000ABC</display_name><ci display_value="OLTpj7k2m1">ab12ab12ab12ab12ab12ab12ab12ab12</ci><serial_number>5CG4000ABC</serial_number><asset_tag>P000999</asset_tag><model_category display_value="Computer">cd34</model_category><model display_value="HP EliteBook 840 G10">ef56</model></alm_hardware>`);
-      return unload('');
+      if (p === '/cmdb_ci_list.do' && q.includes(`owned_by=${CHLOE_ID}`))
+        return unload(`<cmdb_ci action="INSERT_OR_UPDATE"><name>OLTfg1rj64</name><sys_class_name>cmdb_ci_computer</sys_class_name><serial_number>5CG3211XYZ</serial_number><asset_tag>P000874</asset_tag><model_id display_value="HP EliteBook 840 G10">0a1b</model_id><sys_id>c0ffee00c0ffee00c0ffee00c0ffee00</sys_id></cmdb_ci>`);
+      if (p === '/alm_asset_list.do' && q.includes('7f621998db2073003ef1e0a1ca961937'))
+        return unload(`<alm_asset action="INSERT_OR_UPDATE"><display_name>HP EliteBook 840 G10 - 5CG4000ABC</display_name><ci display_value="OLTpj7k2m1">ab12ab12ab12ab12ab12ab12ab12ab12</ci><serial_number>5CG4000ABC</serial_number><asset_tag>P000999</asset_tag><model_category display_value="Computer">cd34</model_category><model display_value="HP EliteBook 840 G10">ef56</model></alm_asset>`);
+      return route.fulfill({ status: 200, headers: { 'Content-Type': 'text/xml', 'Content-Disposition': `attachment; filename="${p.slice(1).replace('_list.do', '')}.xml"` }, body: '<xml/>' });
     }
     if (p.startsWith('/api/now/table/') && !route.request().headers()['x-usertoken'])
       // Like Odido's instance: the REST API rejects plain browser tabs
@@ -514,9 +514,10 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
   check('standalone: user record pasted from the XML viewer', (await hv('Employee name')) === 'Peter Janse' && (await hv('Employee ID')) === 'ID070001');
   // Current laptop: offered right away; computers list is empty → assets export
   const assets = await app.getByRole('link', { name: 'Download assets' }).getAttribute('href');
-  check('standalone: devices step offered after a user record', assets.includes('alm_hardware_list.do?XML') && assets.includes('7f621998db2073003ef1e0a1ca961937'));
+  check('standalone: devices step offered after a user record', assets.includes('alm_asset_list.do?XML') && assets.includes('7f621998db2073003ef1e0a1ca961937'));
   await dropFile(await download(await app.getByRole('link', { name: 'Download devices' }).getAttribute('href')));
-  await page.waitForTimeout(200);
+  await app.locator('text=This list is empty').waitFor({ timeout: 3000 });
+  check('standalone: empty device list (<xml/>) gives a clear message', true);
   await dropFile(await download(assets));
   await page.waitForTimeout(300);
   check('standalone: current laptop found via the asset export', (await hv('Current device')) === 'OLTpj7k2m1', await hv('Current device'));
