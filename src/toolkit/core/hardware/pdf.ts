@@ -66,8 +66,29 @@ export async function buildHardwarePdf(form: HwForm, logo: HTMLCanvasElement): P
       if (o.fill) ops.push(`${rgb(o.fill)} rg ${num(x)} ${Y(y + h)} ${num(w)} ${num(h)} re f`);
       if (o.stroke) ops.push(`${rgb(o.stroke)} RG ${num(o.lw ?? 1)} w ${num(x)} ${Y(y + h)} ${num(w)} ${num(h)} re S`);
     },
-    line(x1, y1, x2, y2, color, lw) {
-      ops.push(`${rgb(color)} RG ${num(lw)} w ${num(x1)} ${Y(y1)} m ${num(x2)} ${Y(y2)} l S`);
+    roundRect(x, y, w, h, r, o) {
+      const k = 0.5523 * r;
+      const x2 = x + w;
+      const y2 = y + h;
+      const path = [
+        `${num(x + r)} ${Y(y)} m`,
+        `${num(x2 - r)} ${Y(y)} l`,
+        `${num(x2 - r + k)} ${Y(y)} ${num(x2)} ${Y(y + r - k)} ${num(x2)} ${Y(y + r)} c`,
+        `${num(x2)} ${Y(y2 - r)} l`,
+        `${num(x2)} ${Y(y2 - r + k)} ${num(x2 - r + k)} ${Y(y2)} ${num(x2 - r)} ${Y(y2)} c`,
+        `${num(x + r)} ${Y(y2)} l`,
+        `${num(x + r - k)} ${Y(y2)} ${num(x)} ${Y(y2 - r + k)} ${num(x)} ${Y(y2 - r)} c`,
+        `${num(x)} ${Y(y + r)} l`,
+        `${num(x)} ${Y(y + r - k)} ${num(x + r - k)} ${Y(y)} ${num(x + r)} ${Y(y)} c h`,
+      ].join(' ');
+      const paint = o.fill && o.stroke ? 'B' : o.fill ? 'f' : 'S';
+      ops.push(`${o.fill ? `${rgb(o.fill)} rg ` : ''}${o.stroke ? `${rgb(o.stroke)} RG ${num(o.lw ?? 1)} w ` : ''}${path} ${paint}`);
+    },
+    line(x1, y1, x2, y2, color, lw, dash) {
+      ops.push(`${rgb(color)} RG ${num(lw)} w 1 J ${dash ? `[${dash.join(' ')}] 0 d ` : ''}${num(x1)} ${Y(y1)} m ${num(x2)} ${Y(y2)} l S${dash ? ' [] 0 d' : ''}`);
+    },
+    mark(label) {
+      ops.push(`% ${label}`);
     },
     text(s, x, y, size, font, color) {
       ops.push(`BT /${FONT_RES[font]} ${num(size)} Tf ${rgb(color)} rg ${num(x)} ${Y(y)} Td ${pdfString(s)} Tj ET`);

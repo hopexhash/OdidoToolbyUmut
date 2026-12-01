@@ -75,7 +75,7 @@ export function emptyForm(today: string, representative = ''): HwForm {
     location: 'The Hague',
     date: today,
     representative,
-    theme: 'dark',
+    theme: 'light',
     fromServiceNow: {},
     recordSysId: null,
     recordLabel: '',

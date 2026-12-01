@@ -8,26 +8,43 @@ export type FontKey = 'r' | 'b' | 'i' | 'bi' | 'serif';
 export interface Painter {
   background(color: string): void;
   rect(x: number, y: number, w: number, h: number, o: { fill?: string; stroke?: string; lw?: number }): void;
-  line(x1: number, y1: number, x2: number, y2: number, color: string, lw: number): void;
+  roundRect(x: number, y: number, w: number, h: number, r: number, o: { fill?: string; stroke?: string; lw?: number }): void;
+  line(x1: number, y1: number, x2: number, y2: number, color: string, lw: number, dash?: number[]): void;
   /** y is the text baseline; coordinates have their origin at the top-left. */
   text(s: string, x: number, y: number, size: number, font: FontKey, color: string): void;
   logo(x: number, y: number, w: number, h: number): void;
+  /** Invisible marker (PDF comment) — used by automated tests. */
+  mark(label: string): void;
 }
 export type Measure = (s: string, size: number, font: FontKey) => number;
 
 export interface Palette {
   bg: string;
   fg: string;
-  line: string;
-  red: string;
   muted: string;
+  line: string;
+  panel: string;
+  accent: string;
+  accentTint: string;
+  red: string;
+  redTint: string;
+  amber: string;
+  amberTint: string;
+  check: string;
+  logoTile: boolean;
 }
 export const PALETTES: Record<HwForm['theme'], Palette> = {
-  // Matches the reference document (dark background, white text).
-  dark: { bg: '#1c1c1c', fg: '#ffffff', line: '#e8e8e8', red: '#ff5b5b', muted: '#bdbdbd' },
-  // Printer-friendly variant.
-  light: { bg: '#ffffff', fg: '#000000', line: '#000000', red: '#d40000', muted: '#555555' },
+  light: {
+    bg: '#ffffff', fg: '#16161d', muted: '#6b6b76', line: '#e3e3ea', panel: '#f6f6f9',
+    accent: '#5b3fd6', accentTint: '#f1edff', red: '#d93a48', redTint: '#fff2f3', amber: '#c27a00', amberTint: '#fff7e6', check: '#ffffff', logoTile: false,
+  },
+  dark: {
+    bg: '#17171b', fg: '#ffffff', muted: '#a6a6b2', line: '#34343c', panel: '#212127',
+    accent: '#a993ff', accentTint: '#2a2542', red: '#ff6b76', redTint: '#341f24', amber: '#ffc35a', amberTint: '#33291a', check: '#17171b', logoTile: true,
+  },
 };
+/** The Odido brand colours (from the wordmark), used for the header bar. */
+const BRAND = ['#8fd8f5', '#b8ecd0', '#f2c94c', '#f0a93c', '#f39a86', '#f4a6c8', '#b69cf4'];
 
 /** Canvas-based text measuring. Arial / Liberation Sans share Helvetica's metrics, Times/Liberation Serif share Times'. */
 export function canvasMeasure(): Measure {
@@ -66,7 +83,7 @@ export function wrap(text: string, width: number, size: number, font: FontKey, m
   return lines;
 }
 
-/** Fits a single-line value into a cell by shrinking the font slightly, then truncating. */
+/** Fits a single-line value into a box by shrinking the font slightly, then truncating. */
 function fit(s: string, width: number, size: number, font: FontKey, m: Measure): { s: string; size: number } {
   let sz = size;
   while (sz > 7 && m(s, sz, font) > width) sz -= 0.5;
@@ -75,153 +92,251 @@ function fit(s: string, width: number, size: number, font: FontKey, m: Measure):
   return { s: out, size: sz };
 }
 
-function checkbox(p: Painter, x: number, y: number, s: number, on: boolean, col: Palette) {
-  p.rect(x, y, s, s, { stroke: col.fg, lw: 0.9 });
+function hex(c: string): [number, number, number] {
+  const h = c.replace('#', '');
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
+}
+function mix(a: string, b: string, t: number): string {
+  const x = hex(a);
+  const y = hex(b);
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+
+/** Rounded checkbox; when ticked: filled in the accent colour with a white check mark. */
+function checkbox(p: Painter, x: number, y: number, s: number, on: boolean, c: Palette, color = c.accent) {
   if (on) {
-    p.line(x + 1.6, y + 1.6, x + s - 1.6, y + s - 1.6, col.fg, 1);
-    p.line(x + s - 1.6, y + 1.6, x + 1.6, y + s - 1.6, col.fg, 1);
+    p.roundRect(x, y, s, s, 2, { fill: color });
+    p.line(x + s * 0.24, y + s * 0.54, x + s * 0.43, y + s * 0.72, c.check, 1.3);
+    p.line(x + s * 0.43, y + s * 0.72, x + s * 0.78, y + s * 0.3, c.check, 1.3);
+  } else {
+    p.roundRect(x, y, s, s, 2, { fill: c.bg, stroke: mix(c.muted, c.bg, 0.35), lw: 0.8 });
   }
+}
+
+function sectionLabel(p: Painter, label: string, x: number, y: number, c: Palette, m: Measure, right: number) {
+  const s = label.toUpperCase();
+  p.text(s, x, y, 7.4, 'b', c.accent);
+  const w = m(s, 7.4, 'b');
+  p.line(x + w + 8, y - 2.6, right, y - 2.6, c.line, 0.6);
 }
 
 /** Draws the complete Odido Hardware Asset Form. Shared by the live preview and the PDF. */
 export function drawHardwareForm(p: Painter, f: HwForm, m: Measure) {
   const c = PALETTES[f.theme];
-  const L = 34; // left margin
-  const R = PAGE_W - 32; // right edge
+  const L = 40;
+  const R = PAGE_W - 40;
+  const W = R - L;
   p.background(c.bg);
 
   // ── Header ─────────────────────────────────────────────
-  p.logo(L + 6, 28, 110, 42);
-  const title = DOC.title;
-  p.text(title, 300 - m(title, 10.5, 'r') / 2 + 40, 74, 10.5, 'r', c.fg);
-
-  // ── Undersigned ────────────────────────────────────────
-  p.text(DOC.undersigned, L, 110, 10, 'b', c.fg);
-  if (f.name) p.text(fit(f.name, 330, 13, 'serif', m).s, L + 108, 110, fit(f.name, 330, 13, 'serif', m).size, 'serif', c.fg);
-  let y = 126;
-  for (const line of wrap(DOC.intro, R - L, 9.5, 'b', m)) {
-    p.text(line, L, y, 9.5, 'b', c.fg);
-    y += 12;
+  if (c.logoTile) p.roundRect(L - 4, 30, 106, 42, 6, { fill: '#ffffff' });
+  p.logo(L, 32, 98, 38);
+  const title = 'Hardware Asset Form';
+  p.text(title, R - m(title, 19, 'b'), 52, 19, 'b', c.fg);
+  const sub = `${DOC.company} · ${DOC.helpdesk}`;
+  p.text(sub, R - m(sub, 8.3, 'r'), 66, 8.3, 'r', c.muted);
+  // brand colour bar
+  const segs = 120;
+  for (let i = 0; i < segs; i++) {
+    const t = i / (segs - 1);
+    const pos = t * (BRAND.length - 1);
+    const k = Math.min(BRAND.length - 2, Math.floor(pos));
+    p.rect(L + (W / segs) * i, 84, W / segs + 0.4, 3.2, { fill: mix(BRAND[k], BRAND[k + 1], pos - k) });
   }
 
-  // ── Employee table ─────────────────────────────────────
-  const tx = L;
-  const ty = 156;
-  const c1 = 172;
-  const c2 = 186;
-  const rh = 21;
-  const values = [f.employeeId, f.email, f.phone, f.reference, f.currentDevice, f.newDevice];
-  DOC.rows.forEach((label, i) => {
-    const ry = ty + i * rh;
-    p.rect(tx, ry, c1, rh, { stroke: c.line, lw: 0.8 });
-    p.rect(tx + c1, ry, c2, rh, { stroke: c.line, lw: 0.8 });
-    p.text(label, tx + 6, ry + 14, 9.5, 'b', c.fg);
-    if (values[i]) {
-      const v = fit(values[i], c2 - 12, 10, 'r', m);
-      p.text(v.s, tx + c1 + 6, ry + 14.5, v.size, 'r', c.fg);
+  // ── Meta row ───────────────────────────────────────────
+  const meta: [string, string][] = [
+    ['Form type', FORM_TYPES.find((t) => t.id === f.type)?.label || '—'],
+    ['Date', longDate(f.date) || '—'],
+    ['Location', f.location || '—'],
+  ];
+  const mw = (W - 16) / 3;
+  meta.forEach(([label, value], i) => {
+    const x = L + i * (mw + 8);
+    p.text(label.toUpperCase(), x, 106, 6.6, 'b', c.muted);
+    const v = fit(value, mw - 4, 10, 'b', m);
+    p.text(v.s, x, 120, v.size, 'b', c.fg);
+  });
+
+  // ── Employee ───────────────────────────────────────────
+  let y = 146;
+  sectionLabel(p, 'Employee', L, y, c, m, R);
+  y += 20;
+  p.text(DOC.undersigned, L, y, 8.5, 'r', c.muted);
+  if (f.name) {
+    const n = fit(f.name, W - 70, 15, 'b', m);
+    p.text(n.s, L + 64, y + 1, n.size, 'b', c.fg);
+  } else {
+    p.line(L + 64, y + 2, L + 300, y + 2, c.line, 0.8);
+  }
+  y += 14;
+  for (const line of wrap(DOC.intro, W, 8.2, 'r', m)) {
+    p.text(line, L, y, 8.2, 'r', c.muted);
+    y += 10.5;
+  }
+  y += 4;
+  const fields: [string, string][] = [
+    ['ID', f.employeeId],
+    ['E-mail', f.email],
+    ['Phone number (optional)', f.phone],
+    ['ServiceNow reference', f.reference],
+    ['Current device', f.currentDevice],
+    ['New device', f.newDevice],
+  ];
+  const fw = (W - 16) / 3;
+  const fh = 36;
+  fields.forEach(([label, value], i) => {
+    const x = L + (i % 3) * (fw + 8);
+    const yy = y + Math.floor(i / 3) * (fh + 7);
+    p.roundRect(x, yy, fw, fh, 6, { fill: c.panel });
+    p.text(label.toUpperCase(), x + 10, yy + 13, 6.5, 'b', c.muted);
+    if (value) {
+      const v = fit(value, fw - 20, 10.5, 'r', m);
+      p.text(v.s, x + 10, yy + 28, v.size, 'r', c.fg);
     }
   });
-  p.rect(tx - 1.5, ty - 1.5, c1 + c2 + 3, rh * 6 + 3, { stroke: c.line, lw: 0.6 });
+  y += fh * 2 + 7 + 26;
 
   // ── Request type ───────────────────────────────────────
-  const bx = 408;
-  const bw1 = 86;
-  const bw2 = R - bx - bw1;
-  const bh = 15.5;
+  sectionLabel(p, 'Request type', L, y, c, m, R);
+  y += 10;
+  const tw = (W - 24) / 4;
   FORM_TYPES.forEach((t, i) => {
-    const ry = 150 + i * bh;
-    p.rect(bx, ry, bw1, bh, { stroke: c.line, lw: 0.8 });
-    p.rect(bx + bw1, ry, bw2, bh, { stroke: c.line, lw: 0.8 });
-    p.text(t.label, bx + 6, ry + 11, 9.5, 'b', c.fg);
-    checkbox(p, bx + bw1 + 6, ry + 3.8, 8, f.type === t.id, c);
+    const x = L + i * (tw + 8);
+    const on = f.type === t.id;
+    if (on) p.mark(`checked:type:${t.id}`);
+    p.roundRect(x, y, tw, 30, 7, on ? { fill: c.accentTint, stroke: c.accent, lw: 1.2 } : { fill: c.bg, stroke: c.line, lw: 0.9 });
+    checkbox(p, x + 11, y + 10, 10, on, c);
+    p.text(t.label, x + 28, y + 18.6, 9.8, on ? 'b' : 'r', on ? c.fg : c.fg);
   });
-  p.rect(bx - 1.5, 150 - 1.5, bw1 + bw2 + 3, bh * 4 + 3, { stroke: c.line, lw: 0.6 });
-  y = 225;
-  for (const line of wrap(DOC.typeNote, bw1 + bw2, 9.5, 'b', m)) {
-    p.text(line, bx, y, 9.5, 'b', c.fg);
-    y += 11.5;
+  y += 30 + 16;
+  for (const line of wrap(`${DOC.typeNote} ${DOC.continuation}`, W, 8.2, 'r', m)) {
+    p.text(line, L, y, 8.2, 'r', c.muted);
+    y += 10.5;
   }
+  y += 3;
+  p.roundRect(L, y, W, 22, 6, { fill: c.amberTint });
+  p.rect(L, y, 3, 22, { fill: c.amber });
+  p.text(DOC.pleaseNote, L + 12, y + 14.2, 8.8, 'b', c.fg);
+  y += 22 + 20;
 
-  // ── Agreement paragraph ────────────────────────────────
-  y = 318;
-  for (const line of wrap(DOC.continuation, R - L, 9.5, 'b', m)) {
-    p.text(line, L, y, 9.5, 'b', c.fg);
-    y += 12;
-  }
-  p.text(DOC.pleaseNote, L, y + 10, 9.5, 'b', c.fg);
-
-  // ── Receipt / Handover ─────────────────────────────────
-  const hy = y + 36;
-  p.text(DOC.receipt, L, hy, 9.5, 'b', c.fg);
-  const rx = L;
-  const rw1 = 104;
-  const rw2 = 22;
-  const rrh = 14;
+  // ── Hardware + swap cause ─────────────────────────────
+  const hw = 236;
+  const sx = L + hw + 14;
+  const sw = R - sx;
+  sectionLabel(p, DOC.receipt, L, y, c, m, L + hw);
+  sectionLabel(p, 'Swap cause', sx, y, c, m, R);
+  y += 10;
+  const ph = 84;
+  p.roundRect(L, y, hw, ph, 8, { fill: c.panel });
   ITEMS.forEach((it, i) => {
-    const ry = hy + 4 + i * rrh;
-    p.rect(rx, ry, rw1, rrh, { stroke: c.line, lw: 0.8 });
-    p.rect(rx + rw1, ry, rw2, rrh, { stroke: c.line, lw: 0.8 });
-    p.text(it.label, rx + 5, ry + 10.2, 9.5, 'b', c.fg);
-    checkbox(p, rx + rw1 + 7, ry + 3, 8, f.items[it.id], c);
+    const col = i < 4 ? 0 : 1;
+    const row = i < 4 ? i : i - 4;
+    const x = L + 12 + col * 116;
+    const yy = y + 12 + row * 17.5;
+    if (f.items[it.id]) p.mark(`checked:item:${it.id}`);
+    checkbox(p, x, yy, 9.5, f.items[it.id], c);
+    p.text(it.label, x + 15, yy + 8, 9.2, 'r', c.fg);
   });
-  p.rect(rx - 1.5, hy + 4 - 1.5, rw1 + rw2 + 3, rrh * 7 + 3, { stroke: c.line, lw: 0.6 });
 
-  // ── Swap cause ─────────────────────────────────────────
-  const sx = 172;
-  const sy = hy + 12;
-  const pre = DOC.swapTitlePre;
-  const bold = DOC.swapTitleBold;
-  const tx0 = sx + 14;
-  p.text(pre, tx0, sy, 9.5, 'r', c.red);
-  p.text(bold, tx0 + m(pre, 9.5, 'r'), sy, 9.5, 'b', c.red);
-  p.text(DOC.swapTitlePost, tx0 + m(pre, 9.5, 'r') + m(bold, 9.5, 'b'), sy, 9.5, 'r', c.red);
   const swap = isSwap(f.type);
-  const boxW = R - 18 - sx;
-  const boxH = f.reasonText && swap ? 40 : 26;
-  p.rect(sx, sy + 5, boxW, boxH, { stroke: c.line, lw: 0.8 });
-  let cx = sx + 8;
-  const cy = sy + 13;
+  p.roundRect(sx, y, sw, ph, 8, swap ? { fill: c.redTint } : { fill: c.bg, stroke: c.line, lw: 0.9 });
+  const head = swap ? 'Write down the cause of the swap' : 'Only for Swap Defect or Swap Upgrade';
+  p.text(head, sx + 12, y + 16, 8.4, 'b', swap ? c.red : c.muted);
   REASONS.forEach((r, i) => {
-    checkbox(p, cx, cy, 7.5, swap && f.reasons[r.id], c);
-    cx += 10;
-    const label = i < REASONS.length - 1 ? `${r.label} :` : `: ${r.label}`;
-    p.text(label, cx, cy + 6.8, 9.5, 'r', c.fg);
-    cx += m(label, 9.5, 'r') + 7;
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    const x = sx + 12 + col * ((sw - 24) / 3);
+    const yy = y + 26 + row * 17;
+    const on = swap && f.reasons[r.id];
+    if (on) p.mark(`checked:reason:${r.id}`);
+    checkbox(p, x, yy, 9.5, on, c, c.red);
+    p.text(r.label, x + 15, yy + 8, 9, 'r', swap ? c.fg : c.muted);
   });
+  const ry = y + ph - 13;
   if (swap && f.reasonText) {
-    const rt = fit(f.reasonText, boxW - 16, 9, 'i', m);
-    p.text(rt.s, sx + 8, sy + 38, rt.size, 'i', c.fg);
+    const rt = fit(f.reasonText, sw - 24, 8.8, 'i', m);
+    p.text(rt.s, sx + 12, ry, rt.size, 'i', c.fg);
+  } else {
+    p.line(sx + 12, ry + 1, sx + sw - 12, ry + 1, swap ? mix(c.red, c.redTint, 0.55) : c.line, 0.7, [2, 2]);
   }
+  y += ph + 22;
 
-  // ── Place, date and signatures ─────────────────────────
-  const dy = hy + 92;
+  // ── Signatures ─────────────────────────────────────────
+  sectionLabel(p, 'Signatures', L, y, c, m, R);
+  y += 15;
   const drawn = DOC.drawnUp(f.location);
-  p.text(drawn, sx + 4, dy, 9.5, 'r', c.fg);
-  p.text(longDate(f.date), sx + 4 + m(drawn, 9.5, 'r'), dy, 9.5, 'b', c.fg);
-  p.text(DOC.company, sx + 4, dy + 26, 9.5, 'b', c.fg);
-  p.text(DOC.helpdesk, L, dy + 40, 9.5, 'b', c.fg);
-  p.text(DOC.signatureEmployee, 330, dy + 40, 9.5, 'r', c.fg);
-  if (f.representative) p.text(f.representative, L, dy + 53, 8.5, 'r', c.muted);
-  if (f.name) p.text(f.name, 330, dy + 53, 8.5, 'r', c.muted);
-  p.line(L, dy + 84, L + 190, dy + 84, c.muted, 0.6);
-  p.line(330, dy + 84, 330 + 200, dy + 84, c.muted, 0.6);
+  p.text(drawn, L, y, 8.4, 'r', c.muted);
+  p.text(longDate(f.date), L + m(drawn, 8.4, 'r'), y, 8.4, 'b', c.fg);
+  y += 9;
+  const bw = (W - 14) / 2;
+  const bh = 60;
+  const boxes: [string, string, string][] = [
+    [DOC.company, DOC.helpdesk, f.representative],
+    ['Employee', DOC.signatureEmployee, f.name],
+  ];
+  boxes.forEach(([t1, t2, name], i) => {
+    const x = L + i * (bw + 14);
+    p.roundRect(x, y, bw, bh, 8, { fill: c.bg, stroke: c.line, lw: 0.9 });
+    p.text(t1, x + 12, y + 16, 8.8, 'b', c.fg);
+    p.text(t2, x + 12, y + 27, 7.6, 'r', c.muted);
+    p.line(x + 12, y + bh - 15, x + bw - 12, y + bh - 15, mix(c.muted, c.bg, 0.4), 0.7);
+    const sig = name ? `${name} — signature` : 'Name and signature';
+    p.text(sig, x + 12, y + bh - 5.5, 6.8, 'r', c.muted);
+  });
+  y += bh + 20;
 
-  // ── Conditions ─────────────────────────────────────────
-  let ay = dy + 102;
-  p.line(L - 8, ay, R + 4, ay, c.fg, 1.2);
-  ay += 13;
-  p.text(DOC.conditionsTitle, L + 2, ay, 8.6, 'bi', c.fg);
-  ay += 12;
-  for (const a of DOC.articles) {
-    p.text(a.title, L + 2, ay, 8.2, 'bi', c.fg);
-    p.line(L + 2, ay + 1.3, L + 2 + m(a.title, 8.2, 'bi'), ay + 1.3, c.fg, 0.5);
-    ay += 9.8;
-    for (const para of a.text) {
-      for (const line of wrap(para, R - L - 4, 7.9, 'i', m)) {
-        p.text(line, L + 2, ay, 7.9, 'i', c.fg);
-        ay += 9.4;
+  // ── Conditions (two columns) ───────────────────────────
+  sectionLabel(p, DOC.conditionsTitle.replace(/:$/, ''), L, y, c, m, R);
+  y += 13;
+  const footerY = PAGE_H - 30;
+  const cw = (W - 18) / 2;
+  type Line = { s: string; head?: boolean; gap?: number };
+  const avail = footerY - 14 - y;
+  // Pick the largest text size at which the full conditions fit in two balanced columns.
+  let size = 6.9;
+  let lh = 8.3;
+  let cols: Line[][] = [];
+  for (const [sz, h] of [[6.9, 8.3], [6.7, 8.0], [6.5, 7.75], [6.3, 7.5], [6.1, 7.25]] as const) {
+    size = sz;
+    lh = h;
+    const lines: Line[] = [];
+    DOC.articles.forEach((a, ai) => {
+      if (ai) lines.push({ s: '', gap: 4 });
+      lines.push({ s: a.title, head: true });
+      for (const para of a.text) for (const l of wrap(para, cw, sz, 'r', m)) lines.push({ s: l });
+    });
+    const hOf = (l: Line) => l.gap ?? (l.head ? 9.5 : h);
+    const total = lines.reduce((t, l) => t + hOf(l), 0);
+    let split = 0;
+    let acc = 0;
+    while (split < lines.length && acc + hOf(lines[split]) <= total / 2 + h) acc += hOf(lines[split++]);
+    if (lines[split - 1]?.head) split--;
+    cols = [lines.slice(0, split), lines.slice(split)];
+    if (cols.every((col) => col.reduce((t, l) => t + hOf(l), 0) <= avail)) break;
+  }
+  cols.forEach((col, ci) => {
+    let yy = y;
+    const x = L + ci * (cw + 18);
+    for (const l of col) {
+      if (l.gap !== undefined) {
+        yy += l.gap;
+        continue;
+      }
+      if (l.head) {
+        yy += 1.5;
+        p.text(l.s, x, yy, 7.6, 'b', c.fg);
+        yy += 8;
+      } else {
+        p.text(l.s, x, yy, size, 'r', c.muted);
+        yy += lh;
       }
     }
-    ay += 6;
-  }
+  });
+
+  // ── Footer ─────────────────────────────────────────────
+  p.line(L, footerY - 8, R, footerY - 8, c.line, 0.6);
+  p.text(`${DOC.company} · Hardware asset form`, L, footerY + 2, 6.8, 'r', c.muted);
+  const fr = [f.reference, longDate(f.date)].filter(Boolean).join(' · ');
+  if (fr) p.text(fr, R - m(fr, 6.8, 'r'), footerY + 2, 6.8, 'r', c.muted);
 }

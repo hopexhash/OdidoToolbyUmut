@@ -330,7 +330,7 @@ function Body({ width }: { width: number }) {
         </nav>
         <div className={cx('flex min-h-0 min-w-0 flex-1', showOutputSide ? 'flex-row' : 'flex-col')}>
           <main key={tab} className="min-h-0 min-w-0 flex-1 animate-tk-rise overflow-y-auto bg-ink-50 px-7 py-6 dark:bg-ink-950">
-            <div className={cx('mx-auto', tab === 'hardware' ? 'max-w-[1100px]' : 'max-w-[760px]')}>{content}</div>
+            <div className={cx('mx-auto', tab === 'hardware' ? 'max-w-[1440px]' : 'max-w-[760px]')}>{content}</div>
           </main>
           {tab !== 'hardware' && <OutputPanel side={showOutputSide} />}
         </div>

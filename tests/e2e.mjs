@@ -315,8 +315,9 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
     const b = s.indexOf('\nendstream', a);
     return inflateSync(buf.subarray(a, b)).toString('latin1');
   };
-  // Where the X of each form-type checkbox is drawn (see layout.ts)
-  const typeMark = (i) => `501.6 ${(Math.round((841.89 - (150 + i * 15.5 + 3.8 + 1.6)) * 100) / 100)} m`;
+  // The PDF writer adds an invisible marker for every ticked box (see layout.ts)
+  const TYPE_IDS = ['joiner', 'leaver', 'swap_defect', 'swap_upgrade'];
+  const typeMark = (i) => `% checked:type:${TYPE_IDS[i]}`;
 
   const { page, ctx } = await newPage();
   await page.goto(`${SN}/sc_req_item.do?sys_id=${RITM_ID}`);
@@ -366,6 +367,8 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
       if (txt) {
         check('hardware: PDF contains the employee data as real text', ['Chloe Behr', 'ID080474', 'chloe.behr@odido.nl', 'RITM0012345', 'OLTfg1rj64'].every((x) => txt.includes(x)));
         check('hardware: PDF contains the agreement articles and today\'s date', txt.includes('Article 3') && txt.includes('Business Security') && /\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), [A-Z][a-z]+ \d{1,2}, \d{4}/.test(txt));
+        const content1 = pdfContent(file);
+        check('hardware: ticked items are on the PDF', content1.includes('% checked:item:laptop') && content1.includes('% checked:item:adapter') && !content1.includes('% checked:item:mouse'));
       }
       try { execFileSync('pdftoppm', ['-r', '90', '-png', '-singlefile', file, join(shots, '9-hardware-pdf-leaver')]); } catch { /* optional */ }
     }

@@ -24,13 +24,37 @@ export function renderPreview(canvas: HTMLCanvasElement, form: HwForm, logo: HTM
         ctx.strokeRect(x, y, w, h);
       }
     },
-    line(x1, y1, x2, y2, color, lw) {
+    roundRect(x, y, w, h, r, o) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      if (o.fill) {
+        ctx.fillStyle = o.fill;
+        ctx.fill();
+      }
+      if (o.stroke) {
+        ctx.strokeStyle = o.stroke;
+        ctx.lineWidth = o.lw ?? 1;
+        ctx.stroke();
+      }
+    },
+    line(x1, y1, x2, y2, color, lw, dash) {
       ctx.strokeStyle = color;
       ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.setLineDash(dash || []);
       ctx.beginPath();
       ctx.moveTo(x1, y1);
       ctx.lineTo(x2, y2);
       ctx.stroke();
+      ctx.setLineDash([]);
+    },
+    mark() {
+      /* preview only */
     },
     text(s, x, y, size, font: FontKey, color) {
       ctx.fillStyle = color;

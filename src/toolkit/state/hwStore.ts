@@ -50,7 +50,7 @@ const repName = () => {
   const s = useStore.getState();
   return s.settings.technicianName || s.snapshot?.sessionUser || '';
 };
-const loadPrefs = (): Prefs => ({ location: 'The Hague', theme: 'dark', logo: null, devicePrefixes: ['OLT'], ...storage.get<Partial<Prefs>>('hw.prefs', {}) });
+const loadPrefs = (): Prefs => ({ location: 'The Hague', theme: 'light', logo: null, devicePrefixes: ['OLT'], ...storage.get<Partial<Prefs>>('hw.prefs', {}) });
 const fresh = (prefs: Prefs): HwForm => ({ ...emptyForm(today(), repName()), location: prefs.location, theme: prefs.theme });
 
 export const useHw = create<HwState>((set, get) => {
@@ -58,7 +58,8 @@ export const useHw = create<HwState>((set, get) => {
   const saved = storage.session.get<HwForm | null>('hw.form', null);
   const persist = (form: HwForm) => storage.session.set('hw.form', form);
   return {
-    form: saved ? { ...fresh(prefs), ...saved } : fresh(prefs),
+    // The form follows the saved colour preference (light by default).
+    form: saved ? { ...fresh(prefs), ...saved, theme: prefs.theme } : fresh(prefs),
     devices: storage.session.get<DeviceOption[]>('hw.devices', []),
     description: '',
     suggestedType: '',

@@ -372,7 +372,7 @@ export function Logo({ size = 32 }: { size?: number }) {
 }
 
 /** Modal rendered inside the toolkit window. */
-export function Modal({ open, onClose, title, description, children, footer, wide }: { open: boolean; onClose: () => void; title: string; description?: string; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+export function Modal({ open, onClose, title, description, children, footer, wide, size }: { open: boolean; onClose: () => void; title: string; description?: string; children: ReactNode; footer?: ReactNode; wide?: boolean; size?: 'xl' }) {
   const t = useT();
   useEffect(() => {
     if (!open) return;
@@ -383,7 +383,7 @@ export function Modal({ open, onClose, title, description, children, footer, wid
   if (!open) return null;
   return (
     <div className="absolute inset-0 z-40 flex animate-tk-fade items-center justify-center bg-ink-900/25 p-6 backdrop-blur-[2px]" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className={cx('flex max-h-full w-full animate-tk-pop flex-col overflow-hidden rounded-2xl bg-white shadow-window dark:bg-ink-900', wide ? 'max-w-3xl' : 'max-w-xl')}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={cx('flex max-h-full w-full animate-tk-pop flex-col overflow-hidden rounded-2xl bg-white shadow-window dark:bg-ink-900', size === 'xl' ? 'max-w-[980px]' : wide ? 'max-w-3xl' : 'max-w-xl')}>
         <div className="flex items-start justify-between gap-4 border-b border-ink-100 px-6 py-5 dark:border-ink-800">
           <div>
             <h3 className="text-[17px] font-semibold text-ink-900 dark:text-white">{title}</h3>

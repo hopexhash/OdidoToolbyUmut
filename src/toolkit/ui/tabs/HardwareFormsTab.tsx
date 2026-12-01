@@ -81,7 +81,10 @@ export function HardwareFormsTab() {
   const manual = useRef(false);
   const lastAuto = useRef<string | null>(null);
   const logo = useLogo();
-  const wide = rootW >= 860;
+  const wide = rootW >= 820;
+  // Two field columns only when the editor column is wide enough for the labels.
+  const editorW = wide ? rootW * 0.54 - 24 : rootW;
+  const twoCol = editorW >= 600;
   const v = useMemo(() => validate(form), [form]);
 
   const doImport = useCallback(async (silent = false) => {
@@ -189,7 +192,7 @@ export function HardwareFormsTab() {
             </button>
           </Tooltip>
         </div>
-        <div ref={previewRef} className="cursor-zoom-in" onClick={() => setEnlarged(true)}>
+        <div ref={previewRef} className={cx('cursor-zoom-in', !wide && 'mx-auto max-w-[520px]')} onClick={() => setEnlarged(true)}>
           {previewW > 0 && <Preview width={previewW} />}
         </div>
       </section>
@@ -261,11 +264,11 @@ export function HardwareFormsTab() {
         </Notice>
       ))}
 
-      <div className={cx('gap-5', wide ? 'grid grid-cols-[minmax(0,1fr)_minmax(260px,330px)] items-start' : 'flex flex-col')}>
+      <div className={cx('gap-6', wide ? 'grid grid-cols-[minmax(0,1fr)_minmax(340px,46%)] items-start' : 'flex flex-col')}>
         {!wide && previewPanel}
         <div className="min-w-0 space-y-5">
           <Card title={t('Form type')} icon={<Package size={18} />} description={t('This box is ticked on the form.')}>
-            <div role="radiogroup" aria-label={t('Form type')} className="grid gap-3 sm:grid-cols-2">
+            <div role="radiogroup" aria-label={t('Form type')} className="grid grid-cols-2 gap-3">
               {FORM_TYPES.map((ft) => {
                 const on = form.type === ft.id;
                 return (
@@ -300,8 +303,8 @@ export function HardwareFormsTab() {
           </Card>
 
           <Card title={t('Employee')} icon={<User size={18} />}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">{field('name', 'Employee name', <User size={15} />)}</div>
+            <div className={cx('grid gap-4', twoCol && 'grid-cols-2')}>
+              <div className={cx(twoCol && 'col-span-2')}>{field('name', 'Employee name', <User size={15} />)}</div>
               {field('employeeId', 'Employee ID', <span className="text-[11px] font-bold">ID</span>)}
               {field('email', 'Email', <span className="text-[13px]">@</span>, { type: 'email' })}
               {field('phone', 'Phone number (optional)', <span className="text-[12px]">☎</span>, { optional: true })}
@@ -320,7 +323,7 @@ export function HardwareFormsTab() {
               ) : undefined
             }
           >
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className={cx('grid gap-4', twoCol && 'grid-cols-2')}>
               {field('currentDevice', 'Current device', <Laptop size={15} />, { optional: form.type === 'joiner' })}
               {field('newDevice', 'New device', <Laptop size={15} />, { optional: true, placeholder: form.type === 'leaver' ? 'Not needed for a leaver' : 'Type here' })}
             </div>
@@ -384,14 +387,14 @@ export function HardwareFormsTab() {
           </Card>
 
           <Card title={t('Place, date & signatures')} icon={<MapPin size={18} />} description={t('The signature fields stay empty so both parties can sign.')}>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className={cx('grid gap-4', twoCol && 'grid-cols-2')}>
               <Field label={t('Location')}>
                 <Input value={form.location} onChange={(e) => hw.patch({ location: e.target.value })} />
               </Field>
               <Field label={t('Date')}>
                 <Input type="date" value={form.date} onChange={(e) => hw.patch({ date: e.target.value })} />
               </Field>
-              <Field label={t('Odido representative (printed under OSS Support)')} className="sm:col-span-2">
+              <Field label={t('Odido representative (printed under OSS Support)')} className={cx(twoCol && 'col-span-2')}>
                 <Input value={form.representative} onChange={(e) => hw.patch({ representative: e.target.value })} placeholder={t('Your name')} />
               </Field>
             </div>
@@ -403,13 +406,13 @@ export function HardwareFormsTab() {
       </div>
 
       {enlarged && (
-        <Modal open wide onClose={() => setEnlarged(false)} title={t('Preview')} description={pdfFileName(form)} footer={
+        <Modal open size="xl" onClose={() => setEnlarged(false)} title={t('Preview')} description={pdfFileName(form)} footer={
           <Button variant="primary" loading={busy} icon={<Download size={16} />} onClick={generate}>
             {t('Generate PDF')}
           </Button>
         }>
-          <div className="flex justify-center">
-            <Preview width={520} />
+          <div className="flex justify-center rounded-xl bg-ink-100 p-6 dark:bg-ink-950">
+            <Preview width={Math.min(820, Math.max(520, rootW - 120))} />
           </div>
         </Modal>
       )}
@@ -437,11 +440,11 @@ function FormAppearance() {
         <div>
           <div className="tk-label">{t('Colours')}</div>
           <div className="flex flex-wrap gap-2">
-            <Pill on={form.theme === 'dark'} onClick={() => setPrefs({ theme: 'dark' })}>
-              {t('Dark — like the original')}
-            </Pill>
             <Pill on={form.theme === 'light'} onClick={() => setPrefs({ theme: 'light' })}>
-              {t('Light — best for printing')}
+              {t('Light (standard)')}
+            </Pill>
+            <Pill on={form.theme === 'dark'} onClick={() => setPrefs({ theme: 'dark' })}>
+              {t('Dark')}
             </Pill>
           </div>
         </div>

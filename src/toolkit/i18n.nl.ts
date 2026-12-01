@@ -146,7 +146,6 @@ export const NL: Record<string, string> = {
   'Add a note about the contact': 'Notitie over het contact toevoegen',
   'Optional — for example the best time to call.': 'Optioneel — bijvoorbeeld het beste moment om te bellen.',
   'e.g. User prefers to be called after 14:00.': 'bijv. Gebruiker wordt het liefst na 14:00 gebeld.',
-  'Next: what did you do?': 'Volgende: wat heb je gedaan?',
 
   // Pending reasons
   'Awaiting caller / user': 'Wacht op melder / gebruiker',
@@ -181,7 +180,6 @@ export const NL: Record<string, string> = {
   'These appear in the notes as "not yet performed".': 'Deze staan in de notities als "nog niet uitgevoerd".',
   'Not done yet': 'Nog niet gedaan',
   'Remove': 'Verwijderen',
-  'Next: choose a template': 'Volgende: kies een sjabloon',
   'Remote session started': 'Sessie op afstand gestart',
   'Device restarted': 'Apparaat herstart',
   'Cache / temp files cleared': 'Cache / tijdelijke bestanden gewist',
@@ -256,7 +254,6 @@ export const NL: Record<string, string> = {
   'Export templates': 'Sjablonen exporteren',
   'Restore built-in templates': 'Standaardsjablonen herstellen',
   'Restore the built-in templates? Your own templates are kept.': 'Standaardsjablonen herstellen? Je eigen sjablonen blijven bewaard.',
-  'Next: review your notes': 'Volgende: controleer je notities',
   'Your notes are ready on the right.': 'Je notities staan klaar aan de rechterkant.',
   'Add to favorites': 'Toevoegen aan favorieten',
   'Remove from favorites': 'Verwijderen uit favorieten',
@@ -667,6 +664,7 @@ export const NL: Record<string, string> = {
   'Find current laptop': 'Huidige laptop zoeken',
   'Laptop names start with': 'Laptopnamen beginnen met',
   'Used to recognise the laptop in copied ServiceNow text. Separate several with commas, e.g. OLT, ODT.': 'Gebruikt om de laptop te herkennen in gekopieerde ServiceNow-tekst. Meerdere scheiden met komma’s, bijv. OLT, ODT.',
+  'Light (standard)': 'Licht (standaard)',
   'Form settings': 'Formulierinstellingen',
   'Colours, logo and laptop names': 'Kleuren, logo en laptopnamen',
 };
