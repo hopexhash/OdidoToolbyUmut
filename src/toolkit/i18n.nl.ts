@@ -690,4 +690,6 @@ export const NL: Record<string, string> = {
   'Import or type the employee first — their laptop is then looked up automatically.': 'Importeer of typ eerst de medewerker — de laptop wordt dan automatisch opgezocht.',
   'This employee was not found in the laptop list (searched by ID, email and name).': 'Deze medewerker staat niet in de laptoplijst (gezocht op ID, e-mail en naam).',
   'The laptop list you loaded for Hardware Forms (optional) — only in this browser.': 'De laptoplijst die je voor Hardwareformulieren hebt geladen (optioneel) — alleen in deze browser.',
+  'Suggestions': 'Suggesties',
+  'This employee': 'Deze medewerker',
 };

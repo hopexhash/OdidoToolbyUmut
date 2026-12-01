@@ -162,17 +162,28 @@ export function HardwareFormsTab() {
         ) : null
       }
     >
-      <div className="relative">
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400">{icon}</span>
-        <Input
-          type={opts.type}
+      {k === 'currentDevice' || k === 'newDevice' ? (
+        <DeviceInput
+          kind={k}
           value={form[k]}
-          onChange={(e) => hw.setField(k, e.target.value)}
+          onChange={(v) => hw.setField(k, v)}
           placeholder={opts.placeholder ? t(opts.placeholder) : t('Type here')}
-          aria-label={t(label)}
-          className={cx('!pl-9', showErrors && k === 'name' && !form.name.trim() && '!border-rose-400')}
+          label={t(label)}
+          icon={icon}
         />
-      </div>
+      ) : (
+        <div className="relative">
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400">{icon}</span>
+          <Input
+            type={opts.type}
+            value={form[k]}
+            onChange={(e) => hw.setField(k, e.target.value)}
+            placeholder={opts.placeholder ? t(opts.placeholder) : t('Type here')}
+            aria-label={t(label)}
+            className={cx('!pl-9', showErrors && k === 'name' && !form.name.trim() && '!border-rose-400')}
+          />
+        </div>
+      )}
     </Field>
   );
 
@@ -596,6 +607,123 @@ function LaptopListPanel({ hits }: { hits: import('../../core/hardware/laptopLis
             </div>
           ))}
         </div>
+      )}
+    </div>
+  );
+}
+
+interface Suggestion {
+  device: string;
+  detail: string;
+  state: string;
+  own: boolean;
+  source: 'list' | 'servicenow';
+}
+const squash = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** Device field with type-ahead suggestions from the laptop list and ServiceNow. */
+function DeviceInput({ kind, value, onChange, placeholder, label, icon }: { kind: 'currentDevice' | 'newDevice'; value: string; onChange: (v: string) => void; placeholder: string; label: string; icon: JSX.Element }) {
+  const t = useT();
+  const { laptops, devices, form } = useHw();
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const own = useMemo(() => new Set(findLaptops(laptops, { id: form.employeeId, email: form.email, name: form.name }).map((h) => h.device)), [laptops, form.employeeId, form.email, form.name]);
+
+  const items = useMemo(() => {
+    const q = squash(value);
+    const all: Suggestion[] = [];
+    const seen = new Set<string>();
+    for (const d of devices) {
+      const name = d.name || d.serial;
+      if (!name || seen.has(squash(name))) continue;
+      seen.add(squash(name));
+      all.push({ device: name, detail: [d.model, d.serial && `SN ${d.serial}`].filter(Boolean).join(' · '), state: '', own: true, source: 'servicenow' });
+    }
+    for (const e of laptops?.entries || []) {
+      if (seen.has(squash(e.device))) continue;
+      seen.add(squash(e.device));
+      all.push({ device: e.device, detail: [e.name, e.location].filter(Boolean).join(' · '), state: e.state, own: own.has(e.device), source: 'list' });
+    }
+    const inStock = (x: Suggestion) => /in stock|available|op voorraad|beschikbaar/i.test(x.state);
+    const inUse = (x: Suggestion) => /in use|in gebruik/i.test(x.state);
+    const matches = all.filter((x) => (q ? squash(x.device).includes(q) || squash(x.detail).includes(q) : x.own));
+    const rank = (x: Suggestion) =>
+      (q && squash(x.device).startsWith(q) ? 0 : 4) + (kind === 'currentDevice' ? (x.own ? 0 : inUse(x) ? 1 : 2) : inStock(x) ? 0 : x.own ? 2 : 1);
+    return matches.sort((a, b) => rank(a) - rank(b) || a.device.localeCompare(b.device)).slice(0, 8);
+  }, [value, devices, laptops, own, kind]);
+
+  const choose = (d: string) => {
+    onChange(d);
+    setOpen(false);
+  };
+  const show = open && items.length > 0 && !(items.length === 1 && items[0].device === value);
+
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400">{icon}</span>
+      <Input
+        value={value}
+        role="combobox"
+        aria-expanded={show}
+        aria-autocomplete="list"
+        aria-label={label}
+        placeholder={placeholder}
+        autoComplete="off"
+        className="!pl-9"
+        onFocus={() => {
+          setOpen(true);
+          setActive(0);
+        }}
+        onBlur={() => setOpen(false)}
+        onChange={(e) => {
+          onChange(e.target.value);
+          setOpen(true);
+          setActive(0);
+        }}
+        onKeyDown={(e) => {
+          if (!show) return;
+          if (e.key === 'ArrowDown') setActive((a) => Math.min(items.length - 1, a + 1));
+          else if (e.key === 'ArrowUp') setActive((a) => Math.max(0, a - 1));
+          else if (e.key === 'Enter') choose(items[active].device);
+          else if (e.key === 'Escape') setOpen(false);
+          else return;
+          e.preventDefault();
+        }}
+      />
+      {show && (
+        <ul
+          ref={(el) => el?.scrollIntoView({ block: 'nearest' })}
+          role="listbox"
+          aria-label={t('Suggestions')}
+          className={cx(
+            'absolute z-40 mt-1.5 max-h-80 w-[min(440px,calc(100vw-48px))] min-w-full animate-tk-drop overflow-auto rounded-xl border border-ink-200 bg-white p-1.5 shadow-lift dark:border-ink-700 dark:bg-ink-850',
+            kind === 'newDevice' ? 'right-0' : 'left-0',
+          )}
+        >
+          {items.map((x, i) => (
+            <li
+              key={x.device}
+              role="option"
+              aria-selected={i === active}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                choose(x.device);
+              }}
+              onMouseEnter={() => setActive(i)}
+              className={cx('flex cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-2', i === active && 'bg-ink-100 dark:bg-ink-800')}
+            >
+              <Laptop size={15} className="mt-0.5 shrink-0 text-ink-400" />
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <span className="whitespace-nowrap text-[13.5px] font-semibold">{x.device}</span>
+                  {x.own && <Badge tone="blue">{t('This employee')}</Badge>}
+                  {x.state && <Badge tone={/in use|in gebruik/i.test(x.state) ? 'green' : /stock|available|voorraad|beschikbaar/i.test(x.state) ? 'amber' : 'gray'}>{x.state}</Badge>}
+                </span>
+                {x.detail && <span className="mt-0.5 block truncate text-[12px] text-ink-500">{x.detail}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
