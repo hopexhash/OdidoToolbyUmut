@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle, Check, CheckCircle2, ClipboardPen, FileText, Info, Maximize2, Minimize2, Minus, PhoneCall, RefreshCw,
-  Settings as SettingsIcon, Sparkles, Ticket, X, Laptop,
+  Settings as SettingsIcon, Sparkles, Ticket, X, Laptop, Menu,
 } from 'lucide-react';
 import { getBoot, VERSION } from '../boot';
 import { useT } from '../i18n';
@@ -132,16 +132,20 @@ export function App() {
 }
 
 /** Odido logo (or the official logo uploaded in Hardware Forms → Form settings) + product name. */
-function Brand({ compact = false }: { compact?: boolean }) {
+function Brand({ compact = false, small = false }: { compact?: boolean; small?: boolean }) {
   const t = useT();
   const custom = useHw((s) => s.prefs.logo);
   return (
-    <div className="flex min-w-0 items-center gap-3">
-      {custom ? <img src={custom} alt="Odido" className="h-7 w-auto max-w-[110px] object-contain" /> : <OdidoLogo height={compact ? 20 : 24} />}
-      <span className="h-7 w-px shrink-0 bg-ink-200 dark:bg-ink-700" />
+    <div className={cx('flex min-w-0 items-center', small ? 'gap-2' : 'gap-3')}>
+      {custom ? (
+        <img src={custom} alt="Odido" className={cx('w-auto object-contain', small ? 'h-5 max-w-[72px]' : 'h-7 max-w-[110px]')} />
+      ) : (
+        <OdidoLogo height={small ? 16 : compact ? 20 : 24} className="shrink-0" />
+      )}
+      <span className={cx('w-px shrink-0 bg-ink-200 dark:bg-ink-700', small ? 'h-6' : 'h-7')} />
       <div className="flex min-w-0 flex-col leading-tight">
-        <span className="whitespace-nowrap text-[15px] font-semibold tracking-[-0.01em]">ITSM Toolkit</span>
-        {!compact && <span className="text-[11.5px] text-ink-400">{t('Version')} {VERSION}</span>}
+        <span className={cx('whitespace-nowrap font-semibold tracking-[-0.01em]', small ? 'text-[14px]' : 'text-[15px]')}>ITSM Toolkit</span>
+        {!compact && <span className={cx('whitespace-nowrap text-ink-400', small ? 'text-[10.5px]' : 'text-[11.5px]')}>{t('Version')} {VERSION}</span>}
       </div>
     </div>
   );
@@ -177,12 +181,17 @@ function Header({ controls, authorized }: { controls: WindowControls; authorized
   const { completion } = useDerived();
   const boot = getBoot();
   const number = snapshot?.fields.number?.display;
+  const narrow = controls.width < 560;
   return (
     <div
       {...controls.dragHandleProps}
-      className="flex h-[60px] shrink-0 cursor-grab select-none items-center gap-3 border-b border-ink-200/70 bg-white px-4 active:cursor-grabbing dark:border-ink-800 dark:bg-ink-900"
+      className={cx(
+        'flex shrink-0 select-none items-center border-b border-ink-200/70 bg-white dark:border-ink-800 dark:bg-ink-900',
+        isStandalone() ? 'cursor-auto' : 'cursor-grab active:cursor-grabbing',
+        narrow ? 'h-14 gap-2 px-3 pt-[env(safe-area-inset-top)]' : 'h-[60px] gap-3 px-4',
+      )}
     >
-      <Brand />
+      <Brand small={narrow} />
       {authorized && (
         <div className="ml-3 hidden min-w-0 items-center gap-2 sm:flex">
           {number ? (
@@ -202,7 +211,7 @@ function Header({ controls, authorized }: { controls: WindowControls; authorized
           {t('Bookmark update available')}
         </Badge>
       )}
-      {authorized && tab !== 'hardware' && (
+      {authorized && tab !== 'hardware' && !narrow && (
         <Tooltip label={completion.missing.length ? `${t('Still to do')}: ${completion.missing.map((m) => t(m)).join(', ')}` : t('Everything is filled in')} align="right">
           <span className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-ink-50 dark:hover:bg-ink-850" tabIndex={0}>
             <ProgressRing pct={completion.pct} />
@@ -211,8 +220,15 @@ function Header({ controls, authorized }: { controls: WindowControls; authorized
         </Tooltip>
       )}
       {isStandalone() ? (
-        <Button variant="primary" icon={<ClipboardPaste size={16} />} onClick={() => useStore.getState().setPasteOpen(true)}>
-          {t('Paste from ServiceNow')}
+        <Button
+          variant="primary"
+          size={narrow ? 'sm' : 'md'}
+          icon={<ClipboardPaste size={narrow ? 15 : 16} />}
+          aria-label={t('Paste from ServiceNow')}
+          className={cx('shrink-0', narrow && '!h-9 !px-3')}
+          onClick={() => useStore.getState().setPasteOpen(true)}
+        >
+          {narrow ? t('Paste') : t('Paste from ServiceNow')}
         </Button>
       ) : (
       <div className="flex items-center gap-0.5">
@@ -245,8 +261,8 @@ function Stepper({ compact }: { compact: boolean }) {
   const done = steps.filter((s) => s.done).length;
   const next = steps.find((s) => !s.done);
   return (
-    <div className="flex shrink-0 items-center gap-1 border-b border-ink-200/70 bg-white/60 px-4 py-2.5 dark:border-ink-800 dark:bg-ink-900/60">
-      <ol className="flex min-w-0 flex-1 items-center gap-1">
+    <div className="flex shrink-0 items-center gap-1 border-b border-ink-200/70 bg-white/60 px-3 py-2 sm:px-4 sm:py-2.5 dark:border-ink-800 dark:bg-ink-900/60">
+      <ol className="tk-noscroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
         {steps.map((s, i) => {
           const current = s === next;
           const active = s.tab === tab;
@@ -290,6 +306,7 @@ function Body({ width }: { width: number }) {
   const setTab = useStore((s) => s.setTab);
   const showOutputSide = width >= 1000;
   const labels = width >= 860;
+  const mobile = width < 768;
   const content = {
     ticket: <TicketTab />,
     contact: <ContactTab />,
@@ -299,13 +316,24 @@ function Body({ width }: { width: number }) {
     hardware: <HardwareFormsTab />,
     settings: <SettingsTab />,
   }[tab];
+  if (mobile)
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        {tab !== 'hardware' && <Stepper compact />}
+        <main key={tab} className="min-h-0 min-w-0 flex-1 animate-tk-rise overflow-y-auto overflow-x-hidden bg-ink-50 px-4 pb-6 pt-5 dark:bg-ink-950">
+          <div className="mx-auto w-full max-w-[640px]">{content}</div>
+        </main>
+        {!['hardware', 'settings', 'assistant'].includes(tab) && <OutputPanel side={false} mobile />}
+        <BottomNav />
+      </div>
+    );
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {tab !== 'hardware' && <Stepper compact={width < (lang === 'nl' ? 1320 : 1100)} />}
       <div className="flex min-h-0 flex-1">
         <nav
           aria-label={t('Sections')}
-          className={cx('flex shrink-0 flex-col gap-1 border-r border-ink-200/70 bg-ink-50/60 p-3 dark:border-ink-800 dark:bg-ink-950', labels ? 'w-[216px]' : 'w-[68px] items-center')}
+          className={cx('flex shrink-0 flex-col gap-1 border-r border-ink-200/70 bg-ink-50/60 p-3 dark:border-ink-800 dark:bg-ink-950', labels ? 'w-[236px]' : 'w-[68px] items-center')}
           data-nodrag
         >
           {NAV.map((n) => {
@@ -342,7 +370,7 @@ function Body({ width }: { width: number }) {
           })}
         </nav>
         <div className={cx('flex min-h-0 min-w-0 flex-1', showOutputSide ? 'flex-row' : 'flex-col')}>
-          <main key={tab} className="min-h-0 min-w-0 flex-1 animate-tk-rise overflow-y-auto bg-ink-50 px-7 py-6 dark:bg-ink-950">
+          <main key={tab} className="min-h-0 min-w-0 flex-1 animate-tk-rise overflow-y-auto overflow-x-hidden bg-ink-50 px-5 py-6 lg:px-7 dark:bg-ink-950">
             <div className={cx('mx-auto', tab === 'hardware' ? 'max-w-[1440px]' : 'max-w-[760px]')}>{content}</div>
           </main>
           {tab !== 'hardware' && <OutputPanel side={showOutputSide} />}
@@ -352,16 +380,85 @@ function Body({ width }: { width: number }) {
   );
 }
 
+/** Phone navigation: four main sections + "More" (templates, AI assistant, settings). */
+const MAIN_TABS: { id: TabId; short: string; icon: (s: number) => JSX.Element }[] = [
+  { id: 'ticket', short: 'Ticket', icon: (s) => <Ticket size={s} /> },
+  { id: 'contact', short: 'Contact', icon: (s) => <PhoneCall size={s} /> },
+  { id: 'update', short: 'Update', icon: (s) => <ClipboardPen size={s} /> },
+  { id: 'hardware', short: 'Hardware', icon: (s) => <Laptop size={s} /> },
+];
+const MORE_TABS: TabId[] = ['templates', 'assistant', 'settings'];
+
+function BottomNav() {
+  const t = useT();
+  const tab = useStore((s) => s.tab);
+  const setTab = useStore((s) => s.setTab);
+  const [more, setMore] = useState(false);
+  const inMore = MORE_TABS.includes(tab);
+  const item = (on: boolean, icon: JSX.Element, label: string, onClick: () => void, ariaLabel = label) => (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={ariaLabel}
+      aria-current={on ? 'page' : undefined}
+      className={cx(
+        'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition active:scale-95',
+        on ? 'text-brand-700 dark:text-brand-300' : 'text-ink-500 dark:text-ink-400',
+      )}
+    >
+      <span className={cx('flex h-8 w-14 items-center justify-center rounded-full transition', on && 'bg-brand-50 dark:bg-brand-500/15')}>{icon}</span>
+      <span className="max-w-full truncate px-0.5">{label}</span>
+    </button>
+  );
+  return (
+    <>
+      {more && (
+        <div className="absolute inset-0 z-40 flex animate-tk-fade flex-col justify-end bg-ink-900/25" onClick={() => setMore(false)}>
+          <div className="animate-tk-rise rounded-t-3xl bg-white p-3 pb-[calc(76px+env(safe-area-inset-bottom))] shadow-window dark:bg-ink-900" onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-ink-200 dark:bg-ink-700" />
+            {MORE_TABS.map((id) => {
+              const n = NAV.find((x) => x.id === id)!;
+              const on = tab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setTab(id);
+                    setMore(false);
+                  }}
+                  aria-current={on ? 'page' : undefined}
+                  className={cx('flex h-14 w-full items-center gap-4 rounded-2xl px-4 text-left text-[15px] font-medium', on ? 'bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-200' : 'text-ink-800 active:bg-ink-50 dark:text-ink-100')}
+                >
+                  <span className={on ? 'text-brand-600' : 'text-ink-400'}>{n.icon(22)}</span>
+                  {t(n.label)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      <nav
+        aria-label={t('Sections')}
+        className="relative z-50 flex shrink-0 items-stretch gap-1 border-t border-ink-200/70 bg-white/95 px-2 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur dark:border-ink-800 dark:bg-ink-900/95"
+      >
+        {MAIN_TABS.map((m) => item(tab === m.id && !more, m.icon(21), t(m.short), () => (setTab(m.id), setMore(false)), t(NAV.find((n) => n.id === m.id)!.label)))}
+        {item(inMore || more, <Menu size={21} />, t('More'), () => setMore(!more))}
+      </nav>
+    </>
+  );
+}
+
 function Toasts() {
   const t = useT();
   const { toasts, dismissToast } = useStore();
   if (!toasts.length) return null;
   return (
-    <div className="pointer-events-none absolute right-4 top-[72px] z-50 flex w-[360px] max-w-[calc(100%-32px)] flex-col gap-2.5" aria-live="polite">
+    <div className="pointer-events-none absolute left-3 right-3 top-[62px] z-50 flex flex-col gap-2 max-sm:[&>*:not(:last-child)]:hidden sm:left-auto sm:right-4 sm:top-[72px] sm:w-[360px] sm:gap-2.5" aria-live="polite">
       {toasts.map((x) => (
         <div
           key={x.id}
-          className="pointer-events-auto flex animate-tk-drop items-start gap-3 rounded-2xl border border-ink-200/80 bg-white/95 p-4 shadow-window backdrop-blur dark:border-ink-700 dark:bg-ink-900"
+          className="pointer-events-auto flex animate-tk-drop items-start gap-3 rounded-2xl border border-ink-200/80 bg-white/95 p-3 shadow-window backdrop-blur sm:p-4 dark:border-ink-700 dark:bg-ink-900"
           role={x.kind === 'error' ? 'alert' : 'status'}
         >
           <span

@@ -231,8 +231,8 @@ export function Card({ title, description, icon, actions, children, className }:
   return (
     <section className={cx('tk-card', className)}>
       {(title || actions) && (
-        <header className={cx('flex items-start justify-between gap-3', children ? 'mb-4' : '')}>
-          <div className="flex items-start gap-3">
+        <header className={cx('flex flex-wrap items-start justify-between gap-3', children ? 'mb-4' : '')}>
+          <div className="flex min-w-0 items-start gap-3">
             {icon && <IconTile>{icon}</IconTile>}
             <div>
               <h3 className="text-[15px] font-semibold leading-tight text-ink-900 dark:text-white">{title}</h3>
@@ -327,10 +327,10 @@ export function Empty({ icon, title, children }: { icon?: ReactNode; title: stri
 
 export function SectionHeader({ step, title, description, actions }: { step?: string; title: string; description?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex items-end justify-between gap-4">
-      <div>
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6 sm:gap-4">
+      <div className="min-w-0">
         {step && <div className="mb-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-brand-600 dark:text-brand-400">{step}</div>}
-        <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.01em] text-ink-900 dark:text-white">{title}</h2>
+        <h2 className="text-[20px] font-semibold leading-tight tracking-[-0.01em] text-ink-900 sm:text-[22px] dark:text-white">{title}</h2>
         {description && <p className="mt-1.5 max-w-xl text-[13.5px] leading-relaxed text-ink-500 dark:text-ink-400">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
@@ -382,9 +382,9 @@ export function Modal({ open, onClose, title, description, children, footer, wid
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="absolute inset-0 z-40 flex animate-tk-fade items-center justify-center bg-ink-900/25 p-6 backdrop-blur-[2px]" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className={cx('flex max-h-full w-full animate-tk-pop flex-col overflow-hidden rounded-2xl bg-white shadow-window dark:bg-ink-900', size === 'xl' ? 'max-w-[980px]' : wide ? 'max-w-3xl' : 'max-w-xl')}>
-        <div className="flex items-start justify-between gap-4 border-b border-ink-100 px-6 py-5 dark:border-ink-800">
+    <div className="absolute inset-0 z-[60] flex animate-tk-fade items-end justify-center bg-ink-900/25 backdrop-blur-[2px] sm:items-center sm:p-6" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={cx('flex max-h-[94%] w-full animate-tk-pop flex-col overflow-hidden rounded-t-3xl bg-white shadow-window sm:max-h-full sm:rounded-2xl dark:bg-ink-900', size === 'xl' ? 'sm:max-w-[980px]' : wide ? 'sm:max-w-3xl' : 'sm:max-w-xl')}>
+        <div className="flex items-start justify-between gap-4 border-b border-ink-100 px-4 py-4 sm:px-6 sm:py-5 dark:border-ink-800">
           <div>
             <h3 className="text-[17px] font-semibold text-ink-900 dark:text-white">{title}</h3>
             {description && <p className="mt-1 text-[13px] text-ink-500">{description}</p>}
@@ -393,8 +393,8 @@ export function Modal({ open, onClose, title, description, children, footer, wid
             <X size={18} />
           </IconButton>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
-        {footer && <div className="flex items-center justify-end gap-2 border-t border-ink-100 bg-ink-25 px-6 py-4 dark:border-ink-800 dark:bg-ink-850">{footer}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 sm:px-6 sm:py-5">{children}</div>
+        {footer && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-ink-100 bg-ink-25 px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] sm:px-6 sm:py-4 dark:border-ink-800 dark:bg-ink-850">{footer}</div>}
       </div>
     </div>
   );

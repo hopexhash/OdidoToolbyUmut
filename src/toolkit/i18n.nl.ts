@@ -692,4 +692,10 @@ export const NL: Record<string, string> = {
   'The laptop list you loaded for Hardware Forms (optional) — only in this browser.': 'De laptoplijst die je voor Hardwareformulieren hebt geladen (optioneel) — alleen in deze browser.',
   'Suggestions': 'Suggesties',
   'This employee': 'Deze medewerker',
+  'Contact': 'Contact',
+  'Update': 'Bijwerken',
+  'More': 'Meer',
+  'Preview the form': 'Formulier bekijken',
+  'Tap to enlarge': 'Tik om te vergroten',
+  'Filled in from ServiceNow': 'Ingevuld vanuit ServiceNow',
 };

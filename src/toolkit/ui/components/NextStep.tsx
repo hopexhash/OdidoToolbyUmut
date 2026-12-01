@@ -9,9 +9,9 @@ export function NextStep({ to, label, hint }: { to: TabId | 'output'; label: str
   const setTab = useStore((s) => s.setTab);
   const pulse = useStore((s) => s.pulseOutput);
   return (
-    <div className="mt-8 flex items-center justify-between gap-4 border-t border-ink-200/70 pt-6 dark:border-ink-800">
-      <p className="text-[13px] text-ink-500 dark:text-ink-400">{hint ? t(hint) : ''}</p>
-      <Button variant="primary" size="lg" onClick={() => (to === 'output' ? pulse() : setTab(to))} icon={null}>
+    <div className="mt-8 flex flex-col-reverse items-stretch justify-between gap-3 border-t border-ink-200/70 pt-6 sm:flex-row sm:items-center sm:gap-4 dark:border-ink-800">
+      <p className="text-center text-[13px] text-ink-500 sm:text-left dark:text-ink-400">{hint ? t(hint) : ''}</p>
+      <Button variant="primary" size="lg" className="w-full sm:w-auto" onClick={() => (to === 'output' ? pulse() : setTab(to))} icon={null}>
         {t(label)}
         <ArrowRight size={17} />
       </Button>

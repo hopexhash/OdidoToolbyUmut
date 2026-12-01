@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle, ArrowUpCircle, CheckCircle2, CloudDownload, Download, Eraser, FileDown, ImagePlus, Laptop, Maximize2, MapPin, Package, PenLine,
+  AlertTriangle, ArrowUpCircle, Check, CheckCircle2, CloudDownload, Download, Eraser, FileDown, ImagePlus, Laptop, Maximize2, MapPin, Package, PenLine,
   RefreshCw, Search, Trash2, Database, ExternalLink, Upload, User, UserMinus, UserPlus, Wrench, XCircle,
 } from 'lucide-react';
 import { renderLogo } from '../../core/hardware/logo';
@@ -227,13 +227,40 @@ export function HardwareFormsTab() {
     </div>
   );
 
+  const narrowPreview = (
+    <div className="space-y-4">
+      {showErrors && v.errors.length > 0 && (
+        <Notice tone="red" icon={<XCircle size={16} />} title={t('Before you can generate the PDF')}>
+          <ul className="list-disc pl-4">{v.errors.map((e) => <li key={e}>{t(e)}</li>)}</ul>
+        </Notice>
+      )}
+      {v.warnings.length > 0 && (
+        <Notice tone="amber" icon={<AlertTriangle size={16} />} title={t('Please check')}>
+          <ul className="list-disc pl-4">{v.warnings.map((e) => <li key={e}>{t(e)}</li>)}</ul>
+        </Notice>
+      )}
+      <section className="tk-card !p-3">
+        <div className="mb-3 flex items-center justify-between px-1">
+          <div>
+            <div className="text-[14px] font-semibold">{t('Preview')}</div>
+            <div className="text-[12px] text-ink-500">{t('Tap to enlarge')}</div>
+          </div>
+          <Maximize2 size={16} className="text-ink-400" />
+        </div>
+        <div ref={previewRef} className="mx-auto w-full max-w-[520px] cursor-zoom-in" onClick={() => setEnlarged(true)}>
+          {previewW > 0 && <Preview width={previewW} />}
+        </div>
+      </section>
+    </div>
+  );
+
   return (
     <div ref={rootRef} className="space-y-5">
       <SectionHeader
         title={t('Hardware Forms')}
         description={isStandalone() ? t('Paste a user or ticket from ServiceNow, check the form and download the PDF.') : t('Generate the Odido Hardware Asset Form from the record you have open in ServiceNow.')}
       />
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-1 gap-2 min-[420px]:flex min-[420px]:flex-wrap">
         {isStandalone() ? (
           <Button variant="secondary" icon={<ClipboardPaste size={16} />} onClick={() => useStore.getState().setPasteOpen(true)}>
             {t('Paste from ServiceNow')}
@@ -283,10 +310,9 @@ export function HardwareFormsTab() {
       ))}
 
       <div className={cx('gap-6', wide ? 'grid grid-cols-[minmax(0,1fr)_minmax(340px,46%)] items-start' : 'flex flex-col')}>
-        {!wide && previewPanel}
         <div className="min-w-0 space-y-5">
           <Card title={t('Form type')} icon={<Package size={18} />} description={t('This box is ticked on the form.')}>
-            <div role="radiogroup" aria-label={t('Form type')} className="grid grid-cols-2 gap-3">
+            <div role="radiogroup" aria-label={t('Form type')} className={cx('grid gap-3', editorW >= 520 ? 'grid-cols-2' : 'grid-cols-1')}>
               {FORM_TYPES.map((ft) => {
                 const on = form.type === ft.id;
                 return (
@@ -299,7 +325,7 @@ export function HardwareFormsTab() {
                     onClick={() => hw.patch({ type: ft.id })}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), hw.patch({ type: ft.id }))}
                     className={cx(
-                      'flex cursor-pointer items-center gap-3 rounded-2xl border p-3.5 transition duration-150 hover:-translate-y-0.5',
+                      'flex min-h-[72px] cursor-pointer select-none items-center gap-3.5 rounded-2xl border p-4 transition duration-150 hover:-translate-y-0.5 active:scale-[.99]',
                       on ? 'border-brand-500 bg-brand-50/60 shadow-focus dark:bg-brand-500/10' : 'border-ink-200 bg-white hover:border-ink-300 hover:shadow-lift dark:border-ink-700 dark:bg-ink-850',
                       showErrors && !form.type && 'border-rose-300',
                     )}
@@ -307,12 +333,21 @@ export function HardwareFormsTab() {
                     <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', on ? 'bg-brand-600 text-white' : 'bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-300')}>
                       {TYPE_ICON[ft.id]}
                     </span>
-                    <span className="min-w-0">
-                      <span className="flex items-center gap-2 text-[14px] font-semibold">
+                    <span className="min-w-0 flex-1 [overflow-wrap:normal] [word-break:normal]">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14.5px] font-semibold leading-snug">
                         {t(ft.label)}
                         {hw.suggestedType === ft.id && !on && <Badge tone="blue">{t('Suggested')}</Badge>}
                       </span>
-                      <span className="block text-[12px] leading-snug text-ink-500">{t(TYPE_DESC[ft.id])}</span>
+                      <span className="mt-0.5 block text-[12.5px] leading-snug text-ink-500">{t(TYPE_DESC[ft.id])}</span>
+                    </span>
+                    <span
+                      aria-hidden
+                      className={cx(
+                        'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition',
+                        on ? 'border-brand-600 bg-brand-600 text-white' : 'border-ink-300 dark:border-ink-600',
+                      )}
+                    >
+                      {on && <Check size={14} strokeWidth={3} />}
                     </span>
                   </div>
                 );
@@ -421,8 +456,18 @@ export function HardwareFormsTab() {
 
           <FormAppearance />
         </div>
-        {wide && previewPanel}
+        {wide ? previewPanel : narrowPreview}
       </div>
+      {!wide && (
+        <div className="sticky bottom-0 z-30 -mx-4 mt-6 border-t border-ink-200/70 bg-white/95 px-4 pb-3 pt-3 backdrop-blur sm:-mx-5 sm:px-5 dark:border-ink-800 dark:bg-ink-900/95">
+          <Button variant="primary" size="lg" className="w-full" loading={busy} icon={<FileDown size={18} />} onClick={generate}>
+            {t('Generate PDF')}
+          </Button>
+          <p className="mt-1.5 truncate text-center text-[12px] text-ink-500" title={pdfFileName(form)}>
+            {pdfFileName(form)}
+          </p>
+        </div>
+      )}
 
       {enlarged && (
         <Modal open size="xl" onClose={() => setEnlarged(false)} title={t('Preview')} description={pdfFileName(form)} footer={
@@ -430,8 +475,8 @@ export function HardwareFormsTab() {
             {t('Generate PDF')}
           </Button>
         }>
-          <div className="flex justify-center rounded-xl bg-ink-100 p-6 dark:bg-ink-950">
-            <Preview width={Math.min(820, Math.max(520, rootW - 120))} />
+          <div className="flex justify-center rounded-xl bg-ink-100 p-2 sm:p-6 dark:bg-ink-950">
+            <Preview width={Math.max(260, Math.min(820, rootW < 640 ? rootW - 16 : rootW - 120))} />
           </div>
         </Modal>
       )}

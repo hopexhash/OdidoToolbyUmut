@@ -138,7 +138,7 @@ export function PasteDialog() {
         {(stage === 'record' || (stage === 'devices' && !employee)) && (
           <section>
             <div className="mb-2 flex items-center gap-2 text-[14px] font-semibold">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-[12px] text-white">1</span>
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[12px] text-white">1</span>
               {stage === 'devices' ? t('Copy the address of the employee (user page) in ServiceNow') : t('Copy the address of the ticket or user in ServiceNow')}
             </div>
             <Field label={t('ServiceNow address')} help={t('Click the address bar in your ServiceNow tab, press Ctrl+C and paste it here.')}>
@@ -159,7 +159,7 @@ export function PasteDialog() {
         {stepLink && (
           <section className="rounded-xl border border-ink-200 bg-ink-25 p-4 dark:border-ink-700 dark:bg-ink-850">
             <div className="mb-2 flex items-center gap-2 text-[14px] font-semibold">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-[12px] text-white">2</span>
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[12px] text-white">2</span>
               {t(info.title)}
             </div>
             <a
@@ -188,9 +188,9 @@ export function PasteDialog() {
         )}
 
         <section>
-          <div className="mb-2 flex items-center justify-between gap-2">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[14px] font-semibold">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-[12px] text-white">3</span>
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[12px] text-white">3</span>
               {t('Drop the file or paste the text here')}
             </div>
             <div className="flex gap-2">

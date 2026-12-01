@@ -44,3 +44,15 @@
   .tk-pill-off { @apply border-ink-200 bg-white text-ink-700 hover:border-ink-300 hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-850 dark:text-ink-200 dark:hover:bg-ink-800; }
   .tk-pill-on { @apply border-brand-600 bg-brand-600 text-white shadow-sm hover:bg-brand-700 dark:border-brand-500 dark:bg-brand-500; }
 }
+
+.tk-noscroll { scrollbar-width: none; }
+.tk-noscroll::-webkit-scrollbar { display: none; }
+
+/* Phones: 16px text in fields (prevents iOS zoom on focus), larger tap targets */
+@media (max-width: 639px) {
+  .tk-root .tk-input { font-size: 16px; }
+  .tk-root input.tk-input, .tk-root button.tk-input { height: 2.875rem; }
+  .tk-root .tk-pill { height: 2.5rem; padding-left: 1rem; padding-right: 1rem; font-size: 14px; }
+  .tk-root .tk-card { padding: 1rem; border-radius: 1.125rem; }
+  .tk-root .tk-label { font-size: 13px; }
+}

@@ -10,14 +10,14 @@ import { isStandalone } from '../env';
 
 type Kind = 'work_notes' | 'comments';
 
-export function OutputPanel({ side }: { side: boolean }) {
+export function OutputPanel({ side, mobile = false }: { side: boolean; mobile?: boolean }) {
   const t = useT();
   const { draft, patchDraft, settings, snapshot, toast, outputPulse } = useStore();
   const { workNotes, comments, completion } = useDerived();
   const [view, setView] = useState<Kind>('work_notes');
   const [results, setResults] = useState<InsertResult[]>([]);
   const [targets, setTargets] = useState<{ work_notes: boolean; comments: boolean }>({ work_notes: true, comments: true });
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(mobile);
   const [busy, setBusy] = useState(false);
   const [justInserted, setJustInserted] = useState(false);
   const [copiedFallback, setCopiedFallback] = useState<Kind | null>(null);
@@ -92,17 +92,25 @@ export function OutputPanel({ side }: { side: boolean }) {
       aria-label={t('Your notes')}
       className={cx(
         'flex shrink-0 flex-col bg-white dark:bg-ink-900',
-        side ? 'w-[400px] border-l border-ink-200/70 dark:border-ink-800' : cx('border-t border-ink-200/70 dark:border-ink-800', collapsed ? 'h-[60px]' : 'h-[52%]'),
+        side
+          ? 'w-[400px] border-l border-ink-200/70 dark:border-ink-800'
+          : mobile
+            ? cx('border-t border-ink-200/70 shadow-[0_-8px_24px_-12px_rgba(24,24,22,0.18)] dark:border-ink-800', collapsed ? 'h-14' : 'h-[72%] rounded-t-3xl')
+            : cx('border-t border-ink-200/70 dark:border-ink-800', collapsed ? 'h-[60px]' : 'h-[52%]'),
         outputPulse > 0 && 'animate-tk-pulse',
       )}
     >
-      <div className="flex h-[60px] shrink-0 items-center gap-3 px-5">
+      <div
+        className={cx('flex shrink-0 items-center gap-3', mobile ? 'h-14 cursor-pointer px-4' : 'h-[60px] px-5')}
+        onClick={mobile ? () => setCollapsed(!collapsed) : undefined}
+      >
         <div className="min-w-0 flex-1">
-          <div className="text-[12px] font-semibold uppercase tracking-[0.08em] text-brand-600 dark:text-brand-400">{t('Step 5 & 6')}</div>
-          <div className="text-[15px] font-semibold leading-tight">{t('Review & insert your notes')}</div>
+          {!mobile && <div className="text-[12px] font-semibold uppercase tracking-[0.08em] text-brand-600 dark:text-brand-400">{t('Step 5 & 6')}</div>}
+          <div className="truncate text-[15px] font-semibold leading-tight">{mobile ? t('Your notes') : t('Review & insert your notes')}</div>
+          {mobile && collapsed && <div className="truncate text-[12px] text-ink-500">{(workNotes || t('Fill in the steps first — your notes appear here automatically.')).split('\n')[0]}</div>}
         </div>
         {!side && (
-          <Button size="sm" variant="ghost" icon={collapsed ? <ChevronUp size={15} /> : <ChevronDown size={15} />} onClick={() => setCollapsed(!collapsed)}>
+          <Button size="sm" variant="ghost" icon={collapsed ? <ChevronUp size={15} /> : <ChevronDown size={15} />} onClick={(e) => (e.stopPropagation(), setCollapsed(!collapsed))}>
             {collapsed ? t('Show') : t('Hide')}
           </Button>
         )}
@@ -110,7 +118,7 @@ export function OutputPanel({ side }: { side: boolean }) {
 
       {!collapsed && (
         <>
-          <div className="px-5">
+          <div className={mobile ? 'px-4' : 'px-5'}>
             <div role="tablist" className="grid grid-cols-2 gap-1 rounded-xl bg-ink-100 p-1 dark:bg-ink-800">
               {(['work_notes', 'comments'] as Kind[]).map((k) => (
                 <button

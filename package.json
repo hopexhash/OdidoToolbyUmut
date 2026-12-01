@@ -2,7 +2,7 @@
   "name": "itsm-toolkit",
   "private": true,
   "version": "1.2.0",
-  "description": "ITSM Toolkit – ServiceNow productivity overlay delivered as a bookmarklet",
+  "description": "ITSM Toolkit \u2013 ServiceNow productivity overlay delivered as a bookmarklet",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,7 @@
     "build:toolkit": "vite build --config vite.toolkit.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "node tests/e2e.mjs",
+    "test:e2e": "node tests/e2e.mjs && node tests/responsive.mjs",
     "preview": "node scripts/serve.mjs"
   },
   "dependencies": {
