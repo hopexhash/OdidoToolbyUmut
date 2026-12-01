@@ -173,3 +173,14 @@ export function suggestType(text: string): FormType | '' {
   if (/\b(defect|kapot|broken|stuk|damaged|beschadigd|swap|replacement|vervang)/.test(s)) return 'swap_defect';
   return '';
 }
+
+/**
+ * The form's "ID" (e.g. ID080474). Prefers the employee number; the user ID is only
+ * used when it is not an email address (at Odido the user ID is the email address).
+ */
+export function pickEmployeeId(employeeNumber?: string, userName?: string): string {
+  const n = (employeeNumber || '').trim();
+  if (n) return n;
+  const u = (userName || '').trim();
+  return u && !u.includes('@') ? u : '';
+}

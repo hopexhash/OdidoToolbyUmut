@@ -1,7 +1,7 @@
 import { detectContext, TICKET_RE, type SnContext } from '../sn/context';
 import { deepQueryAll, readElementValue } from '../sn/dom';
 import { dv, SnRest, type DisplayAll } from '../sn/rest';
-import { suggestType, type FormType, type HwField } from './model';
+import { pickEmployeeId, suggestType, type FormType, type HwField } from './model';
 
 /**
  * Hardware-form extraction. Works on incidents, requests (sc_request / sc_req_item /
@@ -46,7 +46,7 @@ const LABELS: Record<'name' | 'email' | 'phone' | 'employeeId' | 'reference' | '
   name: /^(requested for|affected user|affected end user|caller|employee|user|opened for|subject person|aangevraagd voor|getroffen gebruiker|melder|medewerker|gebruiker|name|naam)\s*\*?$/i,
   email: /^(e-?mail|email address|e-mailadres)\s*\*?$/i,
   phone: /^(mobile phone|business phone|phone|telefoon|mobiel|telefoonnummer)\s*\*?$/i,
-  employeeId: /^(employee number|employee id|user id|personeelsnummer|medewerkersnummer)\s*\*?$/i,
+  employeeId: /^(employee number|employee id|employee no\.?|personeelsnummer|medewerkersnummer)\s*\*?$/i,
   reference: /^(number|nummer|request number|ticket)\s*\*?$/i,
 };
 
@@ -170,9 +170,9 @@ export async function extractHardwareInfo(opts: { useRest: boolean; userFields?:
         }
       }
       if (userId) {
-        const u = await rest.record('sys_user', userId, ['name', 'user_name', 'employee_number', 'email', 'mobile_phone', 'phone']);
-        set('name', dv(u, 'name').display);
-        set('employeeId', dv(u, 'employee_number').display || dv(u, 'user_name').display);
+        const u = await rest.record('sys_user', userId, ['name', 'first_name', 'last_name', 'user_name', 'employee_number', 'email', 'mobile_phone', 'phone']);
+        set('name', dv(u, 'name').display || [dv(u, 'first_name').display, dv(u, 'last_name').display].filter(Boolean).join(' '));
+        set('employeeId', pickEmployeeId(dv(u, 'employee_number').display, dv(u, 'user_name').display));
         set('email', dv(u, 'email').display);
         set('phone', dv(u, 'mobile_phone').display || dv(u, 'phone').display);
         res.devices = await loadDevices(rest, userId).catch(() => []);
@@ -202,7 +202,8 @@ export async function extractHardwareInfo(opts: { useRest: boolean; userFields?:
     set('reference', read('number', false));
     if (ctx.table === 'sys_user') {
       set('name', read('name', false));
-      set('employeeId', read('employee_number', false) || read('user_name', false));
+      set('employeeId', pickEmployeeId(read('employee_number', false), read('user_name', false)));
+      if (!res.values.name) set('name', [read('first_name', false), read('last_name', false)].filter(Boolean).join(' '));
       set('email', read('email', false));
       set('phone', read('mobile_phone', false) || read('phone', false));
     } else {

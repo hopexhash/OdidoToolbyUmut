@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { toIsoDate } from '../core/dates';
 import { extractHardwareInfo, type DeviceOption, type HwExtract } from '../core/hardware/extract';
-import { emptyForm, suggestType, type HwField, type HwForm } from '../core/hardware/model';
+import { emptyForm, pickEmployeeId, suggestType, type HwField, type HwForm } from '../core/hardware/model';
 import type { PastedData } from '../core/paste';
 import { storage } from '../core/storage';
 import { useStore } from './store';
@@ -124,7 +124,7 @@ export const useHw = create<HwState>((set, get) => {
       const keep = get().form;
       const values: Partial<Record<HwField, string>> = {
         name: p.user?.name,
-        employeeId: p.user?.employeeNumber || p.user?.userName,
+        employeeId: pickEmployeeId(p.user?.employeeNumber, p.user?.userName),
         email: p.user?.email || p.fields.email,
         phone: p.user?.phone || p.fields.phone,
         reference: p.fields.number,

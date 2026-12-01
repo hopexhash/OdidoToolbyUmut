@@ -30,3 +30,26 @@ describe('hardware form model', () => {
     expect(buildBookmarklet('https://x.example/', ['a.service-now.com'])).not.toContain('open:');
   });
 });
+
+import { parsePasted } from '../../src/toolkit/core/paste';
+import { pickEmployeeId } from '../../src/toolkit/core/hardware/model';
+
+describe('pasted ServiceNow user page (Ctrl+A, Ctrl+C)', () => {
+  const page = `User\nPeter Janse\nFirst name\nPeter\nLast name\nJanse\nUser ID\npeter.janse@odido.nl\nEmployee number\nID070001\nTitle\nEngineer\nEmail\npeter.janse@odido.nl\nMobile phone\n+31627047958`;
+  it('reads first + last name and the employee number', () => {
+    const p = parsePasted(page)!;
+    expect(p.user?.name).toBe('Peter Janse');
+    expect(pickEmployeeId(p.user?.employeeNumber, p.user?.userName)).toBe('ID070001');
+    expect(p.user?.email).toBe('peter.janse@odido.nl');
+    expect(p.user?.phone).toBe('+31627047958');
+  });
+  it('never uses an email address as the employee ID', () => {
+    const p = parsePasted('First name\nPeter\nLast name\nJanse\nUser ID\npeter.janse@odido.nl')!;
+    expect(pickEmployeeId(p.user?.employeeNumber, p.user?.userName)).toBe('');
+  });
+  it('does not take the next label as a value when a field is empty', () => {
+    const p = parsePasted('First name\nPeter\nLast name\nJanse\nEmployee number\nEmail\npeter.janse@odido.nl')!;
+    expect(p.user?.employeeNumber).toBe('');
+    expect(p.user?.email).toBe('peter.janse@odido.nl');
+  });
+});

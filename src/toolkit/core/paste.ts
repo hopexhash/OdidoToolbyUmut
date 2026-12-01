@@ -137,7 +137,14 @@ function fromRecord(rec: Flat): PastedData {
   let user: PastedUser | null = null;
   let userSysId = '';
   if (isUser) {
-    user = { name: g('name'), firstName: g('first_name'), userName: g('user_name'), employeeNumber: g('employee_number'), email: g('email'), phone: g('mobile_phone') || g('phone') };
+    user = {
+      name: g('name') || [g('first_name'), g('last_name')].filter(Boolean).join(' '),
+      firstName: g('first_name'),
+      userName: g('user_name'),
+      employeeNumber: g('employee_number'),
+      email: g('email'),
+      phone: g('mobile_phone') || g('phone'),
+    };
     userSysId = g('sys_id@value') || g('sys_id');
   } else {
     // XML export: references carry the name as display_value and the sys_id as value.
@@ -189,8 +196,14 @@ function fromRecord(rec: Flat): PastedData {
   return { kind: 'json', table: rec['@table'] || null, fields, user, devices: [], currentDevice, description: [g('short_description'), g('cat_item')].filter(Boolean).join(' · '), userSysId };
 }
 
-const LABEL_MAP: [RegExp, FieldKey | 'employeeId'][] = [
+type TextKey = FieldKey | 'firstName' | 'lastName' | 'fullName' | 'employeeNumber' | 'userId';
+const LABEL_MAP: [RegExp, TextKey][] = [
   [/^(requested for|affected user|affected end user|aangevraagd voor|getroffen gebruiker|employee|medewerker|opened for)$/i, 'affected_user'],
+  [/^(first name|voornaam|given name)$/i, 'firstName'],
+  [/^(last name|achternaam|surname|family name)$/i, 'lastName'],
+  [/^(name|full name|naam|volledige naam)$/i, 'fullName'],
+  [/^(employee number|employee id|employee no\.?|personeelsnummer|medewerkersnummer)$/i, 'employeeNumber'],
+  [/^(user id|user name|username|gebruikers-id|gebruikersnaam)$/i, 'userId'],
   [/^(caller|melder)$/i, 'caller'],
   [/^(number|nummer)$/i, 'number'],
   [/^(short description|korte omschrijving)$/i, 'short_description'],
@@ -203,33 +216,37 @@ const LABEL_MAP: [RegExp, FieldKey | 'employeeId'][] = [
   [/^(assigned to|toegewezen aan)$/i, 'assigned_to'],
   [/^(configuration item|configuratie-item|ci)$/i, 'configuration_item'],
   [/^(e-?mail|email address|e-mailadres)$/i, 'email'],
-  [/^(mobile phone|business phone|phone|telefoon|mobiel)$/i, 'phone'],
-  [/^(user id|employee number|employee id|personeelsnummer)$/i, 'employeeId'],
+  [/^(mobile phone|business phone|phone|telefoon|mobiel|mobiele telefoon|zakelijke telefoon)$/i, 'phone'],
 ];
 
 /** Best-effort parsing of text copied from a ServiceNow page (Ctrl+A, Ctrl+C). */
 function fromText(text: string): PastedData {
   const fields: Partial<Record<FieldKey, string>> = {};
-  let employeeId = '';
+  const extra: Partial<Record<'firstName' | 'lastName' | 'fullName' | 'employeeNumber' | 'userId', string>> = {};
   const lines = text.split(/\r?\n/).map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
-  const assign = (label: string, value: string) => {
+  const labelKey = (label: string) => {
     const lab = label.replace(/[*:]+$/g, '').trim();
+    return LABEL_MAP.find(([re]) => re.test(lab))?.[1];
+  };
+  const assign = (k: TextKey, value: string) => {
     const val = value.trim();
-    if (!val || val.length > 300) return;
-    for (const [re, k] of LABEL_MAP) {
-      if (!re.test(lab)) continue;
-      if (k === 'employeeId') employeeId = employeeId || val;
-      else if (!fields[k]) fields[k] = val;
-      return;
-    }
+    if (!val || val.length > 300 || labelKey(val)) return; // never take the next label as a value
+    if (k in { firstName: 1, lastName: 1, fullName: 1, employeeNumber: 1, userId: 1 }) {
+      const e = k as keyof typeof extra;
+      if (!extra[e]) extra[e] = val;
+    } else if (!fields[k as FieldKey]) fields[k as FieldKey] = val;
   };
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
-    const m = /^([A-Za-z][A-Za-z \-/]{1,30}?)\s*[:\t]\s*(.+)$/.exec(l);
-    if (m) assign(m[1], m[2]);
-    else if (i + 1 < lines.length && LABEL_MAP.some(([re]) => re.test(l.replace(/[*:]+$/g, '').trim()))) {
-      assign(l, lines[i + 1]);
-      i++;
+    const m = /^([A-Za-z][A-Za-z \-/.]{1,30}?)\s*[:\t]\s*(.+)$/.exec(l);
+    const k1 = m ? labelKey(m[1]) : undefined;
+    if (m && k1) assign(k1, m[2]);
+    else {
+      const k2 = labelKey(l);
+      if (k2 && i + 1 < lines.length) {
+        assign(k2, lines[i + 1]);
+        i++;
+      }
     }
   }
   if (!fields.number) {
@@ -241,8 +258,19 @@ function fromText(text: string): PastedData {
     if (m) fields.email = m[0];
   }
   if (fields.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) delete fields.email;
-  const name = fields.affected_user || '';
-  const user: PastedUser | null = name || fields.email || employeeId ? { name, firstName: name.split(' ')[0] || '', userName: employeeId, employeeNumber: '', email: fields.email || '', phone: fields.phone || '' } : null;
+  const name = fields.affected_user || extra.fullName || [extra.firstName, extra.lastName].filter(Boolean).join(' ');
+  if (name && !fields.affected_user) fields.affected_user = name;
+  const hasUser = name || fields.email || extra.employeeNumber || extra.userId;
+  const user: PastedUser | null = hasUser
+    ? {
+        name,
+        firstName: extra.firstName || name.split(' ')[0] || '',
+        userName: extra.userId || '',
+        employeeNumber: extra.employeeNumber || '',
+        email: fields.email || '',
+        phone: fields.phone || '',
+      }
+    : null;
   return { kind: 'text', table: null, fields, user, devices: [], currentDevice: '', description: fields.short_description || '', userSysId: '' };
 }
 
