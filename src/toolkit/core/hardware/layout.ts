@@ -1,3 +1,4 @@
+import { regular, semibold, type PdfFont } from './pdfFonts';
 import { DOC, FORM_TYPES, isSwap, ITEMS, longDate, REASONS, type HwForm } from './model';
 
 /** A4 portrait in PDF points. */
@@ -46,26 +47,42 @@ export const PALETTES: Record<HwForm['theme'], Palette> = {
 /** The Odido brand colours (from the wordmark), used for the header bar. */
 const BRAND = ['#8fd8f5', '#b8ecd0', '#f2c94c', '#f0a93c', '#f39a86', '#f4a6c8', '#b69cf4'];
 
-/** Canvas-based text measuring. Arial / Liberation Sans share Helvetica's metrics, Times/Liberation Serif share Times'. */
-export function canvasMeasure(): Measure {
-  const c = document.createElement('canvas').getContext('2d')!;
-  const cache = new Map<string, number>();
+/**
+ * Text measuring from Poppins' own character widths, so the preview and the PDF wrap text identically.
+ * Only the regular and semibold weights are used; italic / serif fall back to them.
+ */
+export function fontMeasure(): Measure {
   return (s, size, font) => {
-    const key = `${font}|${s}`;
-    let w = cache.get(key);
-    if (w === undefined) {
-      c.font = cssFont(font, 100);
-      w = c.measureText(s).width / 100;
-      cache.set(key, w);
-    }
-    return w * size;
+    const w = fontFor(font).widths;
+    let total = 0;
+    for (const ch of s) total += w[winAnsiCode(ch) - 32] ?? w[0];
+    return (total * size) / 1000;
   };
 }
+/** @deprecated kept for older callers — same as fontMeasure(). */
+export const canvasMeasure = fontMeasure;
+export function fontFor(font: FontKey): PdfFont {
+  return font === 'b' || font === 'bi' ? semibold : regular;
+}
 export function cssFont(font: FontKey, size: number): string {
-  if (font === 'serif') return `${size}px "Times New Roman", "Liberation Serif", Times, serif`;
-  const style = font === 'i' || font === 'bi' ? 'italic ' : '';
-  const weight = font === 'b' || font === 'bi' ? 'bold ' : '';
-  return `${style}${weight}${size}px Arial, "Liberation Sans", Helvetica, sans-serif`;
+  const weight = font === 'b' || font === 'bi' ? 600 : 400;
+  return `${weight} ${size}px "ITSMTK Poppins", Poppins, Arial, sans-serif`;
+}
+// Unicode → WinAnsi (cp1252) for the characters that differ from Latin-1.
+const WIN: Record<number, number> = {
+  0x20ac: 0x80, 0x201a: 0x82, 0x0192: 0x83, 0x201e: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87, 0x02c6: 0x88, 0x2030: 0x89,
+  0x0160: 0x8a, 0x2039: 0x8b, 0x0152: 0x8c, 0x017d: 0x8e, 0x2018: 0x91, 0x2019: 0x92, 0x201c: 0x93, 0x201d: 0x94, 0x2022: 0x95,
+  0x2013: 0x96, 0x2014: 0x97, 0x02dc: 0x98, 0x2122: 0x99, 0x0161: 0x9a, 0x203a: 0x9b, 0x0153: 0x9c, 0x017e: 0x9e, 0x0178: 0x9f,
+};
+/** The WinAnsi byte the PDF uses for a character (accents dropped, "?" when there is no equivalent). */
+export function winAnsiCode(ch: string): number {
+  const cp = ch.codePointAt(0)!;
+  let b = cp < 0x80 || (cp >= 0xa0 && cp <= 0xff) ? cp : WIN[cp];
+  if (b === undefined) {
+    const base = ch.normalize('NFD').charCodeAt(0);
+    b = base < 0x80 ? base : 0x3f;
+  }
+  return b < 0x20 ? 0x20 : b;
 }
 
 export function wrap(text: string, width: number, size: number, font: FontKey, m: Measure): string[] {

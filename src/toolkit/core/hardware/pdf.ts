@@ -1,36 +1,32 @@
-import { canvasMeasure, drawHardwareForm, PAGE_H, PAGE_W, type FontKey, type Painter } from './layout';
+import { drawHardwareForm, fontMeasure, PAGE_H, PAGE_W, winAnsiCode, type FontKey, type Painter } from './layout';
+import { regular, semibold, type PdfFont } from './pdfFonts';
 import type { HwForm } from './model';
 
 /**
  * Minimal, dependency-free PDF 1.4 writer for the hardware form.
- * Vector text with the standard Helvetica / Times fonts (WinAnsi encoding),
+ * Vector text in embedded Poppins (TrueType, WinAnsi encoding),
  * vector lines and boxes, and the logo as a Flate-compressed RGB image.
  */
 
-const FONT_RES: Record<FontKey, string> = { r: 'F1', b: 'F2', i: 'F3', bi: 'F4', serif: 'F5' };
-const FONT_NAMES: Record<string, string> = { F1: 'Helvetica', F2: 'Helvetica-Bold', F3: 'Helvetica-Oblique', F4: 'Helvetica-BoldOblique', F5: 'Times-Roman' };
+// Poppins is embedded in the PDF (regular + semibold), so the form looks the same on every computer.
+const FONT_RES: Record<FontKey, string> = { r: 'F1', i: 'F1', serif: 'F1', b: 'F2', bi: 'F2' };
+const EMBEDDED: [string, PdfFont][] = [['F1', regular], ['F2', semibold]];
 
-// Unicode → WinAnsi (cp1252) for the characters that differ from Latin-1.
-const WIN: Record<number, number> = {
-  0x20ac: 0x80, 0x201a: 0x82, 0x0192: 0x83, 0x201e: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87, 0x02c6: 0x88, 0x2030: 0x89,
-  0x0160: 0x8a, 0x2039: 0x8b, 0x0152: 0x8c, 0x017d: 0x8e, 0x2018: 0x91, 0x2019: 0x92, 0x201c: 0x93, 0x201d: 0x94, 0x2022: 0x95,
-  0x2013: 0x96, 0x2014: 0x97, 0x02dc: 0x98, 0x2122: 0x99, 0x0161: 0x9a, 0x203a: 0x9b, 0x0153: 0x9c, 0x017e: 0x9e, 0x0178: 0x9f,
-};
 function pdfString(s: string): string {
   let out = '';
   for (const ch of s.normalize('NFC')) {
-    const cp = ch.codePointAt(0)!;
-    let b = cp < 0x80 || (cp >= 0xa0 && cp <= 0xff) ? cp : WIN[cp];
-    if (b === undefined) {
-      const base = ch.normalize('NFD').charCodeAt(0);
-      b = base < 0x80 ? base : 0x3f; // "?"
-    }
+    const b = winAnsiCode(ch);
     if (b === 0x28 || b === 0x29 || b === 0x5c) out += '\\' + String.fromCharCode(b);
-    else if (b < 0x20) out += ' ';
     else out += String.fromCharCode(b);
   }
   return `(${out})`;
 }
+const fromBase64 = (b64: string) => {
+  const bin = atob(b64);
+  const a = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+  return a;
+};
 function rgb(hex: string): string {
   const h = hex.replace('#', '');
   const n = (i: number) => (parseInt(h.slice(i, i + 2), 16) / 255).toFixed(3);
@@ -97,7 +93,7 @@ export async function buildHardwarePdf(form: HwForm, logo: HTMLCanvasElement): P
       ops.push(`q ${num(w)} 0 0 ${num(h)} ${num(x)} ${Y(y + h)} cm /Im1 Do Q`);
     },
   };
-  drawHardwareForm(p, form, canvasMeasure());
+  drawHardwareForm(p, form, fontMeasure());
 
   // Logo pixels → RGB
   const ctx = logo.getContext('2d')!;
@@ -139,9 +135,7 @@ export async function buildHardwarePdf(form: HwForm, logo: HTMLCanvasElement): P
   push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
   obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
   obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-  const fonts = Object.keys(FONT_NAMES)
-    .map((k, i) => `/${k} ${10 + i} 0 R`)
-    .join(' ');
+  const fonts = EMBEDDED.map(([k], i) => `/${k} ${10 + i * 3} 0 R`).join(' ');
   obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(PAGE_W)} ${num(PAGE_H)}] /Resources << /Font << ${fonts} >> /XObject << /Im1 5 0 R >> >> /Contents 4 0 R >>`);
   obj(4, `<< /Length ${(contentZ || content).length}${contentZ ? ' /Filter /FlateDecode' : ''} >>`, contentZ || content);
   obj(
@@ -150,7 +144,16 @@ export async function buildHardwarePdf(form: HwForm, logo: HTMLCanvasElement): P
     imgZ || rgbBytes,
   );
   obj(6, `<< /Title ${pdfString(`Odido Hardware Asset Form - ${form.name}`)} /Producer (ITSM Toolkit) /Creator (ITSM Toolkit) /CreationDate (${date}) >>`);
-  Object.values(FONT_NAMES).forEach((name, i) => obj(10 + i, `<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`));
+  EMBEDDED.forEach(([, f], i) => {
+    const id = 10 + i * 3;
+    const file = fromBase64(f.ttf); // already Flate-compressed TrueType data
+    obj(id, `<< /Type /Font /Subtype /TrueType /BaseFont /${f.name} /FirstChar 32 /LastChar 255 /Widths [${f.widths.join(' ')}] /Encoding /WinAnsiEncoding /FontDescriptor ${id + 1} 0 R >>`);
+    obj(
+      id + 1,
+      `<< /Type /FontDescriptor /FontName /${f.name} /Flags 32 /FontBBox [${f.bbox.join(' ')}] /ItalicAngle 0 /Ascent ${f.ascent} /Descent ${f.descent} /CapHeight ${f.capHeight} /StemV ${f === semibold ? 120 : 80} /FontFile2 ${id + 2} 0 R >>`,
+    );
+    obj(id + 2, `<< /Length ${file.length} /Length1 ${f.length1} /Filter /FlateDecode >>`, file);
+  });
 
   const ids = Object.keys(offsets).map(Number).sort((a, b) => a - b);
   const maxId = ids[ids.length - 1];

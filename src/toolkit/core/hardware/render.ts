@@ -1,4 +1,4 @@
-import { canvasMeasure, cssFont, drawHardwareForm, PAGE_H, PAGE_W, type FontKey, type Painter } from './layout';
+import { cssFont, fontMeasure, drawHardwareForm, PAGE_H, PAGE_W, type FontKey, type Painter } from './layout';
 import type { HwForm } from './model';
 
 /** Live preview: draws the form on a canvas at the given scale (device pixels per point). */
@@ -8,6 +8,8 @@ export function renderPreview(canvas: HTMLCanvasElement, form: HwForm, logo: HTM
   const ctx = canvas.getContext('2d')!;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.textBaseline = 'alphabetic';
+  // No kerning, exactly like the PDF, so line breaks and widths match.
+  if ('fontKerning' in ctx) ctx.fontKerning = 'none';
   const p: Painter = {
     background(color) {
       ctx.fillStyle = color;
@@ -65,5 +67,13 @@ export function renderPreview(canvas: HTMLCanvasElement, form: HwForm, logo: HTM
       ctx.drawImage(logo, x, y, w, h);
     },
   };
-  drawHardwareForm(p, form, canvasMeasure());
+  drawHardwareForm(p, form, fontMeasure());
+}
+
+/** Resolves once Poppins is ready to draw on a canvas (falls back silently after a short wait). */
+export function previewFontsReady(): Promise<void> {
+  const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
+  if (!fonts?.load) return Promise.resolve();
+  const load = Promise.all([fonts.load(cssFont('r', 12)), fonts.load(cssFont('b', 12))]).then(() => undefined);
+  return Promise.race([load, new Promise<void>((r) => setTimeout(r, 1500))]).catch(() => undefined);
 }

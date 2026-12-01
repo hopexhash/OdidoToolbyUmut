@@ -7,7 +7,7 @@ import { renderLogo } from '../../core/hardware/logo';
 import { buildLaptopList, findLaptops } from '../../core/hardware/laptopList';
 import { FORM_TYPES, isSwap, ITEMS, pdfFileName, REASONS, validate, type FormType, type HwField } from '../../core/hardware/model';
 import { buildHardwarePdf, downloadPdf } from '../../core/hardware/pdf';
-import { renderPreview } from '../../core/hardware/render';
+import { previewFontsReady, renderPreview } from '../../core/hardware/render';
 import { PAGE_H, PAGE_W } from '../../core/hardware/layout';
 import { useT } from '../../i18n';
 import { useHw } from '../../state/hwStore';
@@ -62,8 +62,15 @@ function Preview({ width }: { width: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!ref.current || !logo || width <= 0) return;
+    const canvas = ref.current;
     const dpr = window.devicePixelRatio || 1;
-    renderPreview(ref.current, form, logo, (width / PAGE_W) * dpr);
+    const draw = () => renderPreview(canvas, form, logo, (width / PAGE_W) * dpr);
+    draw();
+    let live = true;
+    previewFontsReady().then(() => live && draw()); // redraw once Poppins has loaded
+    return () => {
+      live = false;
+    };
   }, [form, logo, width]);
   return <canvas ref={ref} aria-label="Preview" role="img" style={{ width, height: (width * PAGE_H) / PAGE_W }} className="block rounded-lg bg-ink-900 shadow-lift ring-1 ring-ink-200/70 dark:ring-ink-700" />;
 }
