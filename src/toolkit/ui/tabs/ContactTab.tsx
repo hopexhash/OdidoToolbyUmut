@@ -63,10 +63,10 @@ export function ContactTab() {
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), set({ method: on ? '' : m.id }))}
                 className={cx(
                   'group relative flex cursor-pointer flex-col gap-3 rounded-2xl border p-4 text-left transition duration-150 hover:-translate-y-0.5',
-                  on ? 'border-brand-500 bg-brand-50/60 shadow-focus dark:bg-brand-500/10' : 'border-ink-200 bg-white hover:border-ink-300 hover:shadow-lift dark:border-ink-700 dark:bg-ink-850',
+                  on ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500 dark:border-brand-400 dark:bg-brand-400/10 dark:ring-brand-400' : 'border-ink-200 bg-white hover:border-ink-300 hover:shadow-lift dark:border-ink-800 dark:bg-ink-850 dark:hover:border-ink-700',
                 )}
               >
-                <span className={cx('flex h-11 w-11 items-center justify-center rounded-xl transition', on ? 'bg-brand-600 text-white' : 'bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-300')}>{m.icon}</span>
+                <span className={cx('flex h-11 w-11 items-center justify-center rounded-xl transition', on ? 'bg-brand-100 text-brand-700 dark:bg-brand-400/20 dark:text-brand-200' : 'bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-300')}>{m.icon}</span>
                 <span>
                   <span className="block text-[14px] font-semibold">{t(m.label)}</span>
                   <span className="block text-[12.5px] text-ink-500">{t(m.desc)}</span>

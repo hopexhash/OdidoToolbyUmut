@@ -115,7 +115,7 @@ export function TicketTab() {
           )}
           {u?.vip && <Badge tone="red">VIP</Badge>}
           <span className="flex-1" />
-          <span className="flex items-center gap-1 text-[12px] text-ink-400">
+          <span className="flex items-center gap-1 text-[12px] text-ink-500 dark:text-ink-400">
             <Clock size={12} /> {snapshot.sources.length ? t(SOURCE[snapshot.hasGForm ? 'g_form' : snapshot.sources.includes('paste') ? 'paste' : snapshot.sources.includes('rest') ? 'rest' : 'dom']) : t('Filled in by hand')} · {new Date(snapshot.scannedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </span>
         </div>

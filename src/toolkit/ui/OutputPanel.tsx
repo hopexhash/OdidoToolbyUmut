@@ -91,7 +91,7 @@ export function OutputPanel({ side, mobile = false }: { side: boolean; mobile?: 
       key={outputPulse}
       aria-label={t('Your notes')}
       className={cx(
-        'flex shrink-0 flex-col bg-white dark:bg-ink-900',
+        'flex shrink-0 flex-col bg-white dark:bg-ink-925',
         side
           ? 'w-[400px] border-l border-ink-200/70 dark:border-ink-800'
           : mobile
@@ -132,7 +132,7 @@ export function OutputPanel({ side, mobile = false }: { side: boolean; mobile?: 
                   }}
                   className={cx(
                     'flex h-9 items-center justify-center gap-1.5 rounded-lg text-[13px] font-medium transition duration-150',
-                    view === k ? 'bg-white text-ink-900 shadow-card dark:bg-ink-700 dark:text-white' : 'text-ink-500 hover:text-ink-800 dark:text-ink-400 dark:hover:text-white',
+                    view === k ? 'bg-white text-ink-900 shadow-card dark:bg-ink-700 dark:text-white' : 'text-ink-600 hover:text-ink-900 dark:text-ink-400 dark:hover:text-white',
                   )}
                 >
                   {k === 'work_notes' ? <Lock size={14} /> : <Eye size={14} />}
@@ -162,7 +162,7 @@ export function OutputPanel({ side, mobile = false }: { side: boolean; mobile?: 
                         onClick={() => patchDraft((d) => void (d.commentLang = l))}
                         className={cx(
                           'rounded-md px-2.5 py-1 text-[12px] font-medium transition',
-                          draft.commentLang === l ? 'bg-white text-ink-900 shadow-card dark:bg-ink-700 dark:text-white' : 'text-ink-500',
+                          draft.commentLang === l ? 'bg-white text-ink-900 shadow-card dark:bg-ink-700 dark:text-white' : 'text-ink-600 dark:text-ink-400',
                         )}
                       >
                         {l === 'nl' ? 'Nederlands' : 'English'}
@@ -230,11 +230,11 @@ export function OutputPanel({ side, mobile = false }: { side: boolean; mobile?: 
 
           {isStandalone() ? (
             <div className="shrink-0 space-y-2.5 border-t border-ink-100 px-5 pb-5 pt-4 dark:border-ink-800">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 <Button variant="primary" size="lg" icon={<Copy size={16} />} onClick={() => copy('work_notes')} className="!px-3">
                   <span className="truncate">{t('Copy work notes')}</span>
                 </Button>
-                <Button variant="primary" size="lg" icon={<Copy size={16} />} onClick={() => copy('comments')} className="!px-3">
+                <Button variant="secondary" size="lg" icon={<Copy size={16} />} onClick={() => copy('comments')} className="!px-3">
                   <span className="truncate">{t('Copy customer reply')}</span>
                 </Button>
               </div>

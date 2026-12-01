@@ -11,6 +11,7 @@ import { useT } from '../../i18n';
 import { useStore } from '../../state/store';
 import { Badge, Button, Card, cx, Disclosure, Dropdown, Empty, Field, Input, Notice, SectionHeader, Switch, TextArea } from '../components/ui';
 import { isStandalone } from '../../env';
+import { ThemeSwitch } from '../ThemeSwitch';
 
 type Section = 'general' | 'servicenow' | 'ai' | 'history' | 'data' | 'about';
 const SECTIONS: { id: Section; label: string; icon: JSX.Element }[] = [
@@ -94,16 +95,8 @@ function General() {
           <Field label={t('Default language for replies to users')}>
             <Dropdown value={s.language} onChange={(v) => u({ language: v as Settings['language'] })} options={[{ value: 'nl', label: 'Nederlands' }, { value: 'en', label: 'English' }]} />
           </Field>
-          <Field label={t('Theme')}>
-            <Dropdown
-              value={s.theme}
-              onChange={(v) => u({ theme: v as Settings['theme'] })}
-              options={[
-                { value: 'light', label: t('Light') },
-                { value: 'dark', label: t('Dark') },
-                { value: 'system', label: t('Same as my computer') },
-              ]}
-            />
+          <Field label={t('Theme')} help={t('System follows the light or dark setting of your device.')}>
+            <ThemeSwitch />
           </Field>
           <Field label={t('Date format')}>
             <Dropdown value={s.dateFormat} onChange={(v) => u({ dateFormat: v as Settings['dateFormat'] })} options={['dd-MM-yyyy', 'dd/MM/yyyy', 'yyyy-MM-dd', 'MM/dd/yyyy'].map((f) => ({ value: f, label: f }))} />
@@ -167,7 +160,7 @@ function ServiceNowSettings() {
               <div key={d.key} className="grid items-center gap-2 rounded-xl border border-ink-100 p-3 dark:border-ink-800 md:grid-cols-[170px_1fr_1fr]">
                 <div>
                   <div className="text-[13px] font-medium">{t(d.label)}</div>
-                  <div className="text-[11.5px]">{found ? <span className="text-emerald-700 dark:text-emerald-400">✓ {found.snField}</span> : <span className="text-ink-400">{t('not found')}</span>}</div>
+                  <div className="text-[11.5px]">{found ? <span className="text-emerald-700 dark:text-emerald-400">✓ {found.snField}</span> : <span className="text-ink-500">{t('not found')}</span>}</div>
                 </div>
                 <Input className="!h-9 font-mono !text-[12px]" placeholder={d.fields.join(', ')} value={(e?.fields || []).join(', ')} onChange={(ev) => setEntry(d.key, { fields: csv(ev.target.value) })} aria-label={`${t(d.label)} – ${t('column names')}`} />
                 <Input className="!h-9 font-mono !text-[12px]" placeholder={t('CSS selector (optional)')} value={(e?.selectors || []).join(', ')} onChange={(ev) => setEntry(d.key, { selectors: csv(ev.target.value) })} aria-label={`${t(d.label)} – CSS`} />
@@ -268,7 +261,7 @@ function HistoryView() {
               <a href={`${location.origin}/${r.table}.do?sys_id=${r.sysId}`} target="_blank" rel="noreferrer" className="group flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-ink-50 dark:hover:bg-ink-850">
                 <Badge tone="blue">{r.number}</Badge>
                 <span className="min-w-0 flex-1 truncate text-[13px]">{r.short || '—'}</span>
-                <span className="text-[12px] text-ink-400">{new Date(r.at).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+                <span className="text-[12px] text-ink-500">{new Date(r.at).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
                 <ExternalLink size={14} className="text-ink-300 group-hover:text-brand-600" />
               </a>
             </li>

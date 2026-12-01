@@ -326,11 +326,11 @@ export function HardwareFormsTab() {
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), hw.patch({ type: ft.id }))}
                     className={cx(
                       'flex min-h-[72px] cursor-pointer select-none items-center gap-3.5 rounded-2xl border p-4 transition duration-150 hover:-translate-y-0.5 active:scale-[.99]',
-                      on ? 'border-brand-500 bg-brand-50/60 shadow-focus dark:bg-brand-500/10' : 'border-ink-200 bg-white hover:border-ink-300 hover:shadow-lift dark:border-ink-700 dark:bg-ink-850',
+                      on ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500 dark:border-brand-400 dark:bg-brand-400/10 dark:ring-brand-400' : 'border-ink-200 bg-white hover:border-ink-300 hover:shadow-lift dark:border-ink-800 dark:bg-ink-850 dark:hover:border-ink-700',
                       showErrors && !form.type && 'border-rose-300',
                     )}
                   >
-                    <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', on ? 'bg-brand-600 text-white' : 'bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-300')}>
+                    <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', on ? 'bg-brand-100 text-brand-700 dark:bg-brand-400/20 dark:text-brand-200' : 'bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-300')}>
                       {TYPE_ICON[ft.id]}
                     </span>
                     <span className="min-w-0 flex-1 [overflow-wrap:normal] [word-break:normal]">
@@ -344,7 +344,7 @@ export function HardwareFormsTab() {
                       aria-hidden
                       className={cx(
                         'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition',
-                        on ? 'border-brand-600 bg-brand-600 text-white' : 'border-ink-300 dark:border-ink-600',
+                        on ? 'border-brand-600 bg-brand-600 text-white dark:border-brand-400 dark:bg-brand-400 dark:text-ink-950' : 'border-ink-300 dark:border-ink-600',
                       )}
                     >
                       {on && <Check size={14} strokeWidth={3} />}
@@ -459,7 +459,7 @@ export function HardwareFormsTab() {
         {wide ? previewPanel : narrowPreview}
       </div>
       {!wide && (
-        <div className="sticky bottom-0 z-30 -mx-4 mt-6 border-t border-ink-200/70 bg-white/95 px-4 pb-3 pt-3 backdrop-blur sm:-mx-5 sm:px-5 dark:border-ink-800 dark:bg-ink-900/95">
+        <div className="sticky bottom-0 z-30 -mx-4 mt-6 border-t border-ink-200/70 bg-white/95 px-4 pb-3 pt-3 backdrop-blur sm:-mx-5 sm:px-5 dark:border-ink-800 dark:bg-ink-925/95">
           <Button variant="primary" size="lg" className="w-full" loading={busy} icon={<FileDown size={18} />} onClick={generate}>
             {t('Generate PDF')}
           </Button>
@@ -638,7 +638,7 @@ function LaptopListPanel({ hits }: { hits: import('../../core/hardware/laptopLis
       ) : (
         <div className="space-y-2">
           {hits.slice(0, 6).map((h) => (
-            <div key={`${h.device}-${h.id}`} className="flex flex-wrap items-center gap-2 rounded-lg bg-white px-3 py-2 text-[12.5px] shadow-card dark:bg-ink-900">
+            <div key={`${h.device}-${h.id}`} className="flex flex-wrap items-center gap-2 rounded-lg bg-white px-3 py-2 text-[12.5px] shadow-card dark:bg-ink-880">
               <Laptop size={15} className="text-ink-400" />
               <span className="font-semibold">{h.device}</span>
               {h.state && <Badge tone={/in use|in gebruik/i.test(h.state) ? 'green' : 'gray'}>{h.state}</Badge>}

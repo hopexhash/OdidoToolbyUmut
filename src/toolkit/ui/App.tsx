@@ -17,6 +17,7 @@ import { AuthorizeScreen } from './AuthorizeScreen';
 import { visibility } from './visibility';
 import { isStandalone } from '../env';
 import { PasteDialog } from './PasteDialog';
+import { ThemeSwitch } from './ThemeSwitch';
 import { ClipboardPaste } from 'lucide-react';
 import { TicketTab } from './tabs/TicketTab';
 import { ContactTab } from './tabs/ContactTab';
@@ -46,7 +47,16 @@ function useDarkMode() {
     mq.addEventListener?.('change', h);
     return () => mq.removeEventListener?.('change', h);
   }, []);
-  return theme === 'dark' || (theme === 'system' && sysDark);
+  const dark = theme === 'dark' || (theme === 'system' && sysDark);
+  useEffect(() => {
+    if (!isStandalone()) return;
+    const html = document.documentElement;
+    html.classList.toggle('tk-dark', dark);
+    html.style.colorScheme = dark ? 'dark' : 'light';
+    html.style.background = dark ? 'rgb(var(--ink-950))' : 'rgb(var(--ink-50))';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1d1d1d' : '#ffffff');
+  }, [dark]);
+  return dark;
 }
 
 function useAuthorized() {
@@ -145,7 +155,7 @@ function Brand({ compact = false, small = false }: { compact?: boolean; small?: 
       <span className={cx('w-px shrink-0 bg-ink-200 dark:bg-ink-700', small ? 'h-6' : 'h-7')} />
       <div className="flex min-w-0 flex-col leading-tight">
         <span className={cx('whitespace-nowrap font-semibold tracking-[-0.01em]', small ? 'text-[14px]' : 'text-[15px]')}>ITSM Toolkit</span>
-        {!compact && <span className={cx('whitespace-nowrap text-ink-400', small ? 'text-[10.5px]' : 'text-[11.5px]')}>{t('Version')} {VERSION}</span>}
+        {!compact && <span className={cx('whitespace-nowrap text-ink-500 dark:text-ink-400', small ? 'text-[10.5px]' : 'text-[11.5px]')}>{t('Version')} {VERSION}</span>}
       </div>
     </div>
   );
@@ -158,7 +168,7 @@ function MiniBar({ controls }: { controls: WindowControls }) {
   return (
     <div
       {...controls.dragHandleProps}
-      className="flex w-[380px] cursor-grab items-center gap-3 rounded-2xl border border-ink-200/80 bg-white/95 py-2.5 pl-3 pr-2 shadow-window backdrop-blur active:cursor-grabbing dark:border-ink-700 dark:bg-ink-900/95"
+      className="flex w-[380px] cursor-grab items-center gap-3 rounded-2xl border border-ink-200/80 bg-white/95 py-2.5 pl-3 pr-2 shadow-window backdrop-blur active:cursor-grabbing dark:border-ink-700 dark:bg-ink-925/95"
     >
       <div className="min-w-0 flex-1">
         <Brand compact />
@@ -186,7 +196,7 @@ function Header({ controls, authorized }: { controls: WindowControls; authorized
     <div
       {...controls.dragHandleProps}
       className={cx(
-        'flex shrink-0 select-none items-center border-b border-ink-200/70 bg-white dark:border-ink-800 dark:bg-ink-900',
+        'flex shrink-0 select-none items-center border-b border-ink-200/70 bg-white dark:border-ink-800 dark:bg-ink-925',
         isStandalone() ? 'cursor-auto' : 'cursor-grab active:cursor-grabbing',
         narrow ? 'h-14 gap-2 px-3 pt-[env(safe-area-inset-top)]' : 'h-[60px] gap-3 px-4',
       )}
@@ -261,7 +271,7 @@ function Stepper({ compact }: { compact: boolean }) {
   const done = steps.filter((s) => s.done).length;
   const next = steps.find((s) => !s.done);
   return (
-    <div className="flex shrink-0 items-center gap-1 border-b border-ink-200/70 bg-white/60 px-3 py-2 sm:px-4 sm:py-2.5 dark:border-ink-800 dark:bg-ink-900/60">
+    <div className="flex shrink-0 items-center gap-1 border-b border-ink-200/70 bg-white/60 px-3 py-2 sm:px-4 sm:py-2.5 dark:border-ink-800 dark:bg-ink-925/60">
       <ol className="tk-noscroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
         {steps.map((s, i) => {
           const current = s === next;
@@ -276,13 +286,13 @@ function Stepper({ compact }: { compact: boolean }) {
                 className={cx(
                   'flex min-w-0 items-center gap-2 rounded-full py-1 pl-1 pr-2.5 text-[12.5px] font-medium transition duration-150',
                   active ? 'bg-ink-100 dark:bg-ink-800' : 'hover:bg-ink-100/70 dark:hover:bg-ink-850',
-                  s.done ? 'text-ink-800 dark:text-ink-100' : current ? 'text-ink-900 dark:text-white' : 'text-ink-400',
+                  s.done ? 'text-ink-800 dark:text-ink-100' : current ? 'text-ink-900 dark:text-white' : 'text-ink-600 dark:text-ink-400',
                 )}
               >
                 <span
                   className={cx(
                     'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11.5px] font-semibold transition duration-300',
-                    s.done ? 'bg-emerald-600 text-white' : current ? 'bg-brand-600 text-white' : 'border border-ink-200 bg-white text-ink-400 dark:border-ink-700 dark:bg-ink-850',
+                    s.done ? 'bg-emerald-600 text-white' : current ? 'bg-brand-600 text-white' : 'border border-ink-300 bg-white text-ink-500 dark:border-ink-700 dark:bg-ink-850 dark:text-ink-400',
                   )}
                 >
                   {s.done ? <Check size={13} strokeWidth={3} /> : s.id}
@@ -333,7 +343,7 @@ function Body({ width }: { width: number }) {
       <div className="flex min-h-0 flex-1">
         <nav
           aria-label={t('Sections')}
-          className={cx('flex shrink-0 flex-col gap-1 border-r border-ink-200/70 bg-ink-50/60 p-3 dark:border-ink-800 dark:bg-ink-950', labels ? 'w-[236px]' : 'w-[68px] items-center')}
+          className={cx('flex shrink-0 flex-col gap-1 border-r border-ink-200/70 bg-white p-3 dark:border-ink-800 dark:bg-ink-925', labels ? 'w-[236px]' : 'w-[68px] items-center')}
           data-nodrag
         >
           {NAV.map((n) => {
@@ -349,12 +359,12 @@ function Body({ width }: { width: number }) {
                   'group flex h-11 items-center gap-3 rounded-xl text-[13.5px] font-medium transition duration-150',
                   labels ? 'w-full px-3' : 'w-11 justify-center',
                   on
-                    ? 'bg-white text-ink-900 shadow-card ring-1 ring-ink-200/70 dark:bg-ink-850 dark:text-white dark:ring-ink-700'
-                    : 'text-ink-600 hover:bg-white/70 hover:text-ink-900 dark:text-ink-400 dark:hover:bg-ink-900 dark:hover:text-white',
+                    ? 'bg-brand-50 font-semibold text-brand-700 dark:bg-brand-400/15 dark:text-brand-200'
+                    : 'text-ink-600 hover:bg-ink-50 hover:text-ink-900 dark:text-ink-400 dark:hover:bg-ink-850 dark:hover:text-ink-50',
                   n.id === 'settings' && 'mt-auto',
                 )}
               >
-                <span className={cx('transition', on ? 'text-brand-600 dark:text-brand-400' : 'text-ink-400 group-hover:text-ink-600')}>{n.icon(19)}</span>
+                <span className={cx('transition', on ? 'text-brand-600 dark:text-brand-300' : 'text-ink-400 group-hover:text-ink-600 dark:group-hover:text-ink-200')}>{n.icon(19)}</span>
                 {labels && <span className="truncate">{t(n.label)}</span>}
               </button>
             );
@@ -403,10 +413,10 @@ function BottomNav() {
       aria-current={on ? 'page' : undefined}
       className={cx(
         'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition active:scale-95',
-        on ? 'text-brand-700 dark:text-brand-300' : 'text-ink-500 dark:text-ink-400',
+        on ? 'text-brand-700 dark:text-brand-200' : 'text-ink-500 dark:text-ink-400',
       )}
     >
-      <span className={cx('flex h-8 w-14 items-center justify-center rounded-full transition', on && 'bg-brand-50 dark:bg-brand-500/15')}>{icon}</span>
+      <span className={cx('flex h-8 w-14 items-center justify-center rounded-full transition', on && 'bg-brand-50 dark:bg-brand-400/15')}>{icon}</span>
       <span className="max-w-full truncate px-0.5">{label}</span>
     </button>
   );
@@ -414,7 +424,7 @@ function BottomNav() {
     <>
       {more && (
         <div className="absolute inset-0 z-40 flex animate-tk-fade flex-col justify-end bg-ink-900/25" onClick={() => setMore(false)}>
-          <div className="animate-tk-rise rounded-t-3xl bg-white p-3 pb-[calc(76px+env(safe-area-inset-bottom))] shadow-window dark:bg-ink-900" onClick={(e) => e.stopPropagation()}>
+          <div className="animate-tk-rise rounded-t-3xl bg-white p-3 pb-[calc(76px+env(safe-area-inset-bottom))] shadow-window dark:bg-ink-880" onClick={(e) => e.stopPropagation()}>
             <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-ink-200 dark:bg-ink-700" />
             {MORE_TABS.map((id) => {
               const n = NAV.find((x) => x.id === id)!;
@@ -428,19 +438,23 @@ function BottomNav() {
                     setMore(false);
                   }}
                   aria-current={on ? 'page' : undefined}
-                  className={cx('flex h-14 w-full items-center gap-4 rounded-2xl px-4 text-left text-[15px] font-medium', on ? 'bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-200' : 'text-ink-800 active:bg-ink-50 dark:text-ink-100')}
+                  className={cx('flex h-14 w-full items-center gap-4 rounded-2xl px-4 text-left text-[15px] font-medium', on ? 'bg-brand-50 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200' : 'text-ink-800 active:bg-ink-50 dark:text-ink-100 dark:active:bg-ink-850')}
                 >
-                  <span className={on ? 'text-brand-600' : 'text-ink-400'}>{n.icon(22)}</span>
+                  <span className={on ? 'text-brand-600 dark:text-brand-300' : 'text-ink-400'}>{n.icon(22)}</span>
                   {t(n.label)}
                 </button>
               );
             })}
+            <div className="mx-1 mt-2 border-t border-ink-100 px-1 pt-3 dark:border-ink-800">
+              <div className="mb-2 text-[12px] font-medium text-ink-500 dark:text-ink-400">{t('Appearance')}</div>
+              <ThemeSwitch compact />
+            </div>
           </div>
         </div>
       )}
       <nav
         aria-label={t('Sections')}
-        className="relative z-50 flex shrink-0 items-stretch gap-1 border-t border-ink-200/70 bg-white/95 px-2 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur dark:border-ink-800 dark:bg-ink-900/95"
+        className="relative z-50 flex shrink-0 items-stretch gap-1 border-t border-ink-200/70 bg-white/95 px-2 pb-[max(6px,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur dark:border-ink-800 dark:bg-ink-925/95"
       >
         {MAIN_TABS.map((m) => item(tab === m.id && !more, m.icon(21), t(m.short), () => (setTab(m.id), setMore(false)), t(NAV.find((n) => n.id === m.id)!.label)))}
         {item(inMore || more, <Menu size={21} />, t('More'), () => setMore(!more))}
@@ -458,7 +472,7 @@ function Toasts() {
       {toasts.map((x) => (
         <div
           key={x.id}
-          className="pointer-events-auto flex animate-tk-drop items-start gap-3 rounded-2xl border border-ink-200/80 bg-white/95 p-3 shadow-window backdrop-blur sm:p-4 dark:border-ink-700 dark:bg-ink-900"
+          className="pointer-events-auto flex animate-tk-drop items-start gap-3 rounded-2xl border border-ink-200/80 bg-white/95 p-3 shadow-window backdrop-blur sm:p-4 dark:border-ink-700 dark:bg-ink-880"
           role={x.kind === 'error' ? 'alert' : 'status'}
         >
           <span

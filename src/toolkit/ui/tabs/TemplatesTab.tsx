@@ -78,12 +78,12 @@ export function TemplatesTab() {
       <article
         key={x.id}
         className={cx(
-          'group flex flex-col rounded-2xl border bg-white p-4 transition duration-150 hover:-translate-y-0.5 hover:shadow-lift dark:bg-ink-900',
-          on ? 'border-brand-500 shadow-focus' : 'border-ink-200/80 dark:border-ink-800',
+          'group flex flex-col rounded-2xl border bg-white p-4 transition duration-150 hover:-translate-y-0.5 hover:shadow-lift dark:bg-ink-880',
+          on ? 'border-brand-500 bg-brand-50/40 ring-1 ring-brand-500 dark:border-brand-400 dark:bg-brand-400/10 dark:ring-brand-400' : 'border-ink-200 dark:border-ink-800',
         )}
       >
         <div className="flex items-start gap-3">
-          <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', on ? 'bg-brand-600 text-white' : 'bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-300')}>
+          <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', on ? 'bg-brand-100 text-brand-700 dark:bg-brand-400/20 dark:text-brand-200' : 'bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-300')}>
             {CATEGORY_ICON[x.category](18)}
           </span>
           <div className="min-w-0 flex-1">
@@ -157,7 +157,7 @@ export function TemplatesTab() {
       <section>
         {favorites.length > 0 && <h3 className="mb-3 text-[13px] font-semibold text-ink-700 dark:text-ink-300">{t('All templates')}</h3>}
         {templates.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-ink-300 bg-white dark:border-ink-700 dark:bg-ink-900">
+          <div className="rounded-2xl border border-dashed border-ink-300 bg-white dark:border-ink-700 dark:bg-ink-880">
             <Empty icon={<FileText size={24} />} title={t('No templates yet')}>
               {t('Import your templates file, or create your first template.')}
               <div className="mt-5 flex flex-wrap justify-center gap-2">

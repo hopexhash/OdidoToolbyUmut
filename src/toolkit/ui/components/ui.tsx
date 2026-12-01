@@ -13,10 +13,10 @@ type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success' | 'subtl
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-brand-600 text-white shadow-sm hover:bg-brand-700 hover:shadow-md active:bg-brand-800 disabled:bg-brand-600/45 disabled:shadow-none',
   secondary:
-    'border border-ink-200 bg-white text-ink-800 shadow-card hover:border-ink-300 hover:bg-ink-25 dark:border-ink-700 dark:bg-ink-850 dark:text-ink-100 dark:hover:bg-ink-800',
+    'border border-ink-200 bg-white text-ink-900 shadow-card hover:border-ink-300 hover:bg-ink-25 active:bg-ink-50 dark:border-ink-700 dark:bg-ink-850 dark:text-ink-50 dark:shadow-none dark:hover:border-ink-600 dark:hover:bg-ink-800',
   subtle: 'bg-ink-100 text-ink-800 hover:bg-ink-200/70 dark:bg-ink-800 dark:text-ink-100 dark:hover:bg-ink-700',
   ghost: 'text-ink-600 hover:bg-ink-100 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white',
-  danger: 'border border-rose-200 bg-white text-rose-700 hover:bg-rose-50 dark:border-rose-500/30 dark:bg-transparent dark:text-rose-300 dark:hover:bg-rose-500/10',
+  danger: 'border border-[#e8c4c1] bg-white text-[#b3332b] hover:bg-[#fbf1f0] dark:border-[#5a2f2c] dark:bg-transparent dark:text-[#f19a92] dark:hover:bg-[#2e1d1c]',
   success: 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700',
 };
 const SIZES = { sm: 'h-8 px-3 text-[12.5px] gap-1.5 rounded-lg', md: 'h-10 px-4 text-[13.5px] gap-2 rounded-[10px]', lg: 'h-12 px-5 text-[14.5px] gap-2 rounded-xl' };
@@ -169,7 +169,7 @@ export function Dropdown({ value, onChange, options, placeholder, className, ari
         <ul
           id={id}
           role="listbox"
-          className="absolute left-0 right-0 z-40 mt-1.5 max-h-72 animate-tk-drop overflow-auto rounded-xl border border-ink-200 bg-white p-1.5 shadow-lift dark:border-ink-700 dark:bg-ink-850"
+          className="absolute left-0 right-0 z-40 mt-1.5 max-h-72 animate-tk-drop overflow-auto rounded-xl border border-ink-200 bg-white p-1.5 shadow-lift dark:border-ink-700 dark:bg-ink-850 dark:shadow-none"
         >
           {options.map((o, i) => (
             <li
@@ -183,7 +183,7 @@ export function Dropdown({ value, onChange, options, placeholder, className, ari
                 i === active ? 'bg-ink-100 dark:bg-ink-800' : '',
               )}
             >
-              <span className="mt-0.5 w-4 shrink-0 text-brand-600">{o.value === value && <Check size={15} />}</span>
+              <span className="mt-0.5 w-4 shrink-0 text-brand-600 dark:text-brand-300">{o.value === value && <Check size={15} />}</span>
               <span>
                 <span className="block">{o.label}</span>
                 {o.description && <span className="block text-[12px] text-ink-500">{o.description}</span>}
@@ -329,7 +329,7 @@ export function SectionHeader({ step, title, description, actions }: { step?: st
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6 sm:gap-4">
       <div className="min-w-0">
-        {step && <div className="mb-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-brand-600 dark:text-brand-400">{step}</div>}
+        {step && <div className="mb-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-brand-600 dark:text-brand-300">{step}</div>}
         <h2 className="text-[20px] font-semibold leading-tight tracking-[-0.01em] text-ink-900 sm:text-[22px] dark:text-white">{title}</h2>
         {description && <p className="mt-1.5 max-w-xl text-[13.5px] leading-relaxed text-ink-500 dark:text-ink-400">{description}</p>}
       </div>
@@ -341,7 +341,7 @@ export function SectionHeader({ step, title, description, actions }: { step?: st
 export function ProgressRing({ pct, size = 38 }: { pct: number; size?: number }) {
   const r = (size - 4) / 2;
   const c = 2 * Math.PI * r;
-  const color = pct >= 100 ? '#059669' : '#2856eb';
+  const color = pct >= 100 ? 'rgb(5 150 105)' : 'rgb(var(--brand-600))';
   return (
     <span className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90" aria-hidden>
@@ -383,7 +383,7 @@ export function Modal({ open, onClose, title, description, children, footer, wid
   if (!open) return null;
   return (
     <div className="absolute inset-0 z-[60] flex animate-tk-fade items-end justify-center bg-ink-900/25 backdrop-blur-[2px] sm:items-center sm:p-6" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className={cx('flex max-h-[94%] w-full animate-tk-pop flex-col overflow-hidden rounded-t-3xl bg-white shadow-window sm:max-h-full sm:rounded-2xl dark:bg-ink-900', size === 'xl' ? 'sm:max-w-[980px]' : wide ? 'sm:max-w-3xl' : 'sm:max-w-xl')}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={cx('flex max-h-[94%] w-full animate-tk-pop flex-col overflow-hidden rounded-t-3xl bg-white shadow-window sm:max-h-full sm:rounded-2xl dark:bg-ink-880', size === 'xl' ? 'sm:max-w-[980px]' : wide ? 'sm:max-w-3xl' : 'sm:max-w-xl')}>
         <div className="flex items-start justify-between gap-4 border-b border-ink-100 px-4 py-4 sm:px-6 sm:py-5 dark:border-ink-800">
           <div>
             <h3 className="text-[17px] font-semibold text-ink-900 dark:text-white">{title}</h3>

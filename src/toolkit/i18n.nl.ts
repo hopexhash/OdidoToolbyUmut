@@ -698,4 +698,7 @@ export const NL: Record<string, string> = {
   'Preview the form': 'Formulier bekijken',
   'Tap to enlarge': 'Tik om te vergroten',
   'Filled in from ServiceNow': 'Ingevuld vanuit ServiceNow',
+  'System': 'Systeem',
+  'Appearance': 'Weergave',
+  'System follows the light or dark setting of your device.': 'Systeem volgt de lichte of donkere stand van je apparaat.',
 };

@@ -27,6 +27,7 @@ Bookmark click ─► bookmarklet (<1 KB): domain allow-list check
 | **Web version** | `app.html`: the same toolkit as a normal web page for organisations that block bookmark scripts. ServiceNow data is pasted in (via a generated ServiceNow data link or copied page text), notes are copied out, hardware forms are downloaded as PDF. |
 | **Guided flow** | Six clear steps (review ticket → contact → what you did → template → review notes → insert) with a progress bar and a “Next” button on every page. |
 | **Design** | Poppins typography (embedded, no external font requests), light theme by default plus dark theme, English and Dutch interface, keyboard accessible, tooltips on every icon button. |
+| **Themes** | Light, Dark and System (follows the device), switchable in Settings and the mobile *Meer* sheet, remembered per browser, applied before first paint. All colours come from design tokens in `src/shared/tokens.css` (Odido blue #354FE8 / #293FC5, neutral and dark palettes). |
 | **Window** | Draggable, resizable, minimise / maximise / close with smooth animations, remembers position. |
 
 ## Quick start (development)
