@@ -1,0 +1,448 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle, ArrowUpCircle, CheckCircle2, CloudDownload, Download, Eraser, FileDown, ImagePlus, Laptop, Maximize2, MapPin, Package, PenLine,
+  RefreshCw, Trash2, User, UserMinus, UserPlus, Wrench, XCircle,
+} from 'lucide-react';
+import { renderLogo } from '../../core/hardware/logo';
+import { FORM_TYPES, isSwap, ITEMS, pdfFileName, REASONS, validate, type FormType, type HwField } from '../../core/hardware/model';
+import { buildHardwarePdf, downloadPdf } from '../../core/hardware/pdf';
+import { renderPreview } from '../../core/hardware/render';
+import { PAGE_H, PAGE_W } from '../../core/hardware/layout';
+import { useT } from '../../i18n';
+import { useHw } from '../../state/hwStore';
+import { useStore } from '../../state/store';
+import { Badge, Button, Card, cx, Disclosure, Field, Input, Modal, Notice, Pill, SectionHeader, TextArea, Tooltip } from '../components/ui';
+
+const TYPE_ICON: Record<FormType, JSX.Element> = {
+  joiner: <UserPlus size={20} />,
+  leaver: <UserMinus size={20} />,
+  swap_defect: <Wrench size={20} />,
+  swap_upgrade: <ArrowUpCircle size={20} />,
+};
+const TYPE_DESC: Record<FormType, string> = {
+  joiner: 'New employee receives hardware',
+  leaver: 'Employee hands in hardware',
+  swap_defect: 'Broken device is replaced',
+  swap_upgrade: 'Device is replaced by a newer one',
+};
+
+/** Tracks an element's width; uses a callback ref so it follows re-mounted elements. */
+function useWidth<T extends HTMLElement>() {
+  const [node, setNode] = useState<T | null>(null);
+  const [w, setW] = useState(0);
+  useLayoutEffect(() => {
+    if (!node) return;
+    const ro = new ResizeObserver(([e]) => setW(e.contentRect.width));
+    ro.observe(node);
+    setW(node.getBoundingClientRect().width);
+    return () => ro.disconnect();
+  }, [node]);
+  return [setNode, w] as const;
+}
+
+function useLogo() {
+  const logo = useHw((s) => s.prefs.logo);
+  const [cv, setCv] = useState<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    let alive = true;
+    renderLogo(440, 168, logo).then((c) => alive && setCv(c));
+    return () => {
+      alive = false;
+    };
+  }, [logo]);
+  return cv;
+}
+
+function Preview({ width }: { width: number }) {
+  const form = useHw((s) => s.form);
+  const logo = useLogo();
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (!ref.current || !logo || width <= 0) return;
+    const dpr = window.devicePixelRatio || 1;
+    renderPreview(ref.current, form, logo, (width / PAGE_W) * dpr);
+  }, [form, logo, width]);
+  return <canvas ref={ref} aria-label="Preview" role="img" style={{ width, height: (width * PAGE_H) / PAGE_W }} className="block rounded-lg bg-ink-900 shadow-lift ring-1 ring-ink-200/70 dark:ring-ink-700" />;
+}
+
+export function HardwareFormsTab() {
+  const t = useT();
+  const hw = useHw();
+  const { form } = hw;
+  const toast = useStore((s) => s.toast);
+  const snapshotSysId = useStore((s) => s.snapshot?.sysId ?? null);
+  const [rootRef, rootW] = useWidth<HTMLDivElement>();
+  const [previewRef, previewW] = useWidth<HTMLDivElement>();
+  const [enlarged, setEnlarged] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
+  const manual = useRef(false);
+  const lastAuto = useRef<string | null>(null);
+  const logo = useLogo();
+  const wide = rootW >= 860;
+  const v = useMemo(() => validate(form), [form]);
+
+  const doImport = useCallback(async (silent = false) => {
+    manual.current = false;
+    const x = await useHw.getState().importFromServiceNow();
+    if (!x) return;
+    if (!silent) {
+      if (x.values.name) toast('success', 'Form filled in from ServiceNow', x.recordLabel);
+      else toast('info', 'Please fill in the form manually', x.warnings[0]);
+    }
+  }, [toast]);
+
+  // Auto-import when opened on a (new) ServiceNow record.
+  useEffect(() => {
+    if (manual.current) return;
+    const key = snapshotSysId || 'none';
+    if (lastAuto.current === key) return;
+    lastAuto.current = key;
+    const f = useHw.getState().form;
+    if (snapshotSysId && f.recordSysId === snapshotSysId && f.name) return;
+    if (!snapshotSysId && f.name) return;
+    doImport(true);
+  }, [snapshotSysId, doImport]);
+  useEffect(() => {
+    const h = (e: Event) => {
+      if ((e as CustomEvent).detail === 'hardware' && !manual.current) {
+        const f = useHw.getState().form;
+        if (!f.name || (snapshotSysId && f.recordSysId !== snapshotSysId)) doImport(true);
+      }
+    };
+    window.addEventListener('itsmtk:open', h);
+    return () => window.removeEventListener('itsmtk:open', h);
+  }, [doImport, snapshotSysId]);
+
+  const generate = async () => {
+    setShowErrors(true);
+    if (v.errors.length) {
+      toast('error', 'The form is not complete yet', v.errors.map((e) => t(e)).join(' '));
+      return;
+    }
+    setBusy(true);
+    try {
+      const lg = logo || (await renderLogo(440, 168, hw.prefs.logo));
+      const bytes = await buildHardwarePdf(form, lg);
+      const name = pdfFileName(form);
+      downloadPdf(bytes, name);
+      toast('success', 'PDF downloaded', name);
+    } catch {
+      toast('error', 'The PDF could not be created', 'Please try again. If it keeps failing, reload the page and open the toolkit again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sn = (k: HwField) => !!form.fromServiceNow[k];
+  const field = (k: HwField, label: string, icon: JSX.Element, opts: { optional?: boolean; placeholder?: string; type?: string } = {}) => (
+    <Field
+      label={t(label)}
+      right={
+        sn(k) ? (
+          <span className="mb-1.5 flex items-center gap-1 text-[11.5px] font-medium text-emerald-700 dark:text-emerald-400">
+            <CheckCircle2 size={12} /> {t('From ServiceNow')}
+          </span>
+        ) : !form[k] && !opts.optional ? (
+          <span className="mb-1.5 flex items-center gap-1 text-[11.5px] font-medium text-amber-700 dark:text-amber-400">
+            <AlertTriangle size={12} /> {t('Not found')}
+          </span>
+        ) : null
+      }
+    >
+      <div className="relative">
+        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400">{icon}</span>
+        <Input
+          type={opts.type}
+          value={form[k]}
+          onChange={(e) => hw.setField(k, e.target.value)}
+          placeholder={opts.placeholder ? t(opts.placeholder) : t('Type here')}
+          aria-label={t(label)}
+          className={cx('!pl-9', showErrors && k === 'name' && !form.name.trim() && '!border-rose-400')}
+        />
+      </div>
+    </Field>
+  );
+
+  const swap = isSwap(form.type);
+  const previewPanel = (
+    <div className={cx('space-y-4', wide && 'sticky top-0')}>
+      <div>
+        <Button variant="primary" size="lg" className="w-full" loading={busy} icon={<FileDown size={18} />} onClick={generate}>
+        {t('Generate PDF')}
+      </Button>
+      <p className="truncate text-center text-[12px] text-ink-500" title={pdfFileName(form)}>
+        {pdfFileName(form)}
+      </p>
+      </div>
+      <section className="tk-card !p-4">
+        <div className="mb-3 flex items-center justify-between">
+          <div>
+            <div className="text-[14px] font-semibold">{t('Preview')}</div>
+            <div className="text-[12px] text-ink-500">{t('Updates while you type')}</div>
+          </div>
+          <Tooltip label={t('Show larger')} align="right">
+            <button type="button" onClick={() => setEnlarged(true)} aria-label={t('Show larger')} className="rounded-lg p-2 text-ink-500 hover:bg-ink-100 hover:text-ink-900 dark:hover:bg-ink-800">
+              <Maximize2 size={16} />
+            </button>
+          </Tooltip>
+        </div>
+        <div ref={previewRef} className="cursor-zoom-in" onClick={() => setEnlarged(true)}>
+          {previewW > 0 && <Preview width={previewW} />}
+        </div>
+      </section>
+      {showErrors && v.errors.length > 0 && (
+        <Notice tone="red" icon={<XCircle size={16} />} title={t('Before you can generate the PDF')}>
+          <ul className="list-disc pl-4">{v.errors.map((e) => <li key={e}>{t(e)}</li>)}</ul>
+        </Notice>
+      )}
+      {v.warnings.length > 0 && (
+        <Notice tone="amber" icon={<AlertTriangle size={16} />} title={t('Please check')}>
+          <ul className="list-disc pl-4">{v.warnings.map((e) => <li key={e}>{t(e)}</li>)}</ul>
+        </Notice>
+      )}
+    </div>
+  );
+
+  return (
+    <div ref={rootRef} className="space-y-5">
+      <SectionHeader
+        title={t('Hardware Forms')}
+        description={t('Generate the Odido Hardware Asset Form from the record you have open in ServiceNow.')}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" icon={<CloudDownload size={16} />} loading={hw.importing} onClick={() => doImport(false)}>
+          {t('Import from ServiceNow')}
+        </Button>
+        <Button
+          variant="ghost"
+          icon={<PenLine size={16} />}
+          onClick={() => {
+            manual.current = true;
+            hw.manualEntry();
+            setShowErrors(false);
+          }}
+        >
+          {t('Manual entry')}
+        </Button>
+        <Button
+          variant="ghost"
+          icon={<Eraser size={16} />}
+          onClick={() => {
+            if (confirm(t('Clear the whole form?'))) {
+              manual.current = true;
+              hw.clear();
+              setShowErrors(false);
+            }
+          }}
+        >
+          {t('Clear form')}
+        </Button>
+      </div>
+
+      {hw.importing ? (
+        <Notice tone="blue" icon={<RefreshCw size={16} className="animate-spin" />}>{t('Reading the record from ServiceNow…')}</Notice>
+      ) : form.recordLabel && form.name ? (
+        <Notice tone="green" icon={<CheckCircle2 size={16} />} title={t('Filled in from {record}', { record: form.recordLabel })}>
+          {hw.description ? hw.description : t('Check the details and choose the form type.')}
+        </Notice>
+      ) : null}
+      {hw.warnings.map((w) => (
+        <Notice key={w} tone="amber" icon={<AlertTriangle size={16} />}>
+          {t(w)}
+        </Notice>
+      ))}
+
+      <div className={cx('gap-5', wide ? 'grid grid-cols-[minmax(0,1fr)_minmax(260px,330px)] items-start' : 'flex flex-col')}>
+        {!wide && previewPanel}
+        <div className="min-w-0 space-y-5">
+          <Card title={t('Form type')} icon={<Package size={18} />} description={t('This box is ticked on the form.')}>
+            <div role="radiogroup" aria-label={t('Form type')} className="grid gap-3 sm:grid-cols-2">
+              {FORM_TYPES.map((ft) => {
+                const on = form.type === ft.id;
+                return (
+                  <div
+                    key={ft.id}
+                    role="radio"
+                    aria-checked={on}
+                    aria-label={t(ft.label)}
+                    tabIndex={0}
+                    onClick={() => hw.patch({ type: ft.id })}
+                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), hw.patch({ type: ft.id }))}
+                    className={cx(
+                      'flex cursor-pointer items-center gap-3 rounded-2xl border p-3.5 transition duration-150 hover:-translate-y-0.5',
+                      on ? 'border-brand-500 bg-brand-50/60 shadow-focus dark:bg-brand-500/10' : 'border-ink-200 bg-white hover:border-ink-300 hover:shadow-lift dark:border-ink-700 dark:bg-ink-850',
+                      showErrors && !form.type && 'border-rose-300',
+                    )}
+                  >
+                    <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', on ? 'bg-brand-600 text-white' : 'bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-300')}>
+                      {TYPE_ICON[ft.id]}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-2 text-[14px] font-semibold">
+                        {t(ft.label)}
+                        {hw.suggestedType === ft.id && !on && <Badge tone="blue">{t('Suggested')}</Badge>}
+                      </span>
+                      <span className="block text-[12px] leading-snug text-ink-500">{t(TYPE_DESC[ft.id])}</span>
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+
+          <Card title={t('Employee')} icon={<User size={18} />}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">{field('name', 'Employee name', <User size={15} />)}</div>
+              {field('employeeId', 'Employee ID', <span className="text-[11px] font-bold">ID</span>)}
+              {field('email', 'Email', <span className="text-[13px]">@</span>, { type: 'email' })}
+              {field('phone', 'Phone number (optional)', <span className="text-[12px]">☎</span>, { optional: true })}
+              {field('reference', 'ServiceNow reference', <span className="text-[11px] font-bold">#</span>, { placeholder: 'e.g. RITM0012345' })}
+            </div>
+          </Card>
+
+          <Card title={t('Devices')} icon={<Laptop size={18} />}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {field('currentDevice', 'Current device', <Laptop size={15} />, { optional: form.type === 'joiner' })}
+              {field('newDevice', 'New device', <Laptop size={15} />, { optional: true, placeholder: form.type === 'leaver' ? 'Not needed for a leaver' : 'Type here' })}
+            </div>
+            {hw.devices.length > 0 && (
+              <div className="mt-4">
+                <div className="tk-label">{t('Devices of this employee in ServiceNow')}</div>
+                <div className="space-y-2">
+                  {hw.devices.slice(0, 6).map((d) => {
+                    const label = d.name || d.serial;
+                    return (
+                      <div key={`${d.name}-${d.serial}`} className="flex flex-wrap items-center gap-2 rounded-xl border border-ink-100 bg-ink-25 px-3 py-2 text-[12.5px] dark:border-ink-800 dark:bg-ink-850">
+                        <Laptop size={15} className="text-ink-400" />
+                        <span className="font-medium">{label}</span>
+                        <span className="min-w-0 flex-1 truncate text-ink-500">{[d.model, d.serial && `SN ${d.serial}`, d.assetTag && `${t('Asset')} ${d.assetTag}`].filter(Boolean).join(' · ')}</span>
+                        <Button size="sm" variant={form.currentDevice === label ? 'success' : 'ghost'} onClick={() => hw.patch({ currentDevice: label })}>
+                          {form.currentDevice === label ? t('Current device') : t('Use as current')}
+                        </Button>
+                        <Button size="sm" variant={form.newDevice === label ? 'success' : 'ghost'} onClick={() => hw.patch({ newDevice: label })}>
+                          {form.newDevice === label ? t('New device') : t('Use as new')}
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </Card>
+
+          <Card title={t('Hardware handed over')} icon={<Package size={18} />} description={t('Tick everything the employee receives or returns.')}>
+            <div className="flex flex-wrap gap-2">
+              {ITEMS.map((it) => (
+                <Pill key={it.id} on={form.items[it.id]} onClick={() => hw.patch({ items: { ...form.items, [it.id]: !form.items[it.id] } })}>
+                  {t(it.label)}
+                </Pill>
+              ))}
+            </div>
+          </Card>
+
+          <Card
+            title={t('Swap reason')}
+            icon={<Wrench size={18} />}
+            description={swap ? t('What is wrong with the device?') : t('Only used for Swap Defect and Swap Upgrade.')}
+            className={cx(!swap && 'opacity-60')}
+          >
+            <div className="flex flex-wrap gap-2">
+              {REASONS.map((r) => (
+                <Pill key={r.id} on={swap && form.reasons[r.id]} onClick={() => swap && hw.patch({ reasons: { ...form.reasons, [r.id]: !form.reasons[r.id] } })} className={cx(!swap && 'pointer-events-none')}>
+                  {t(r.label)}
+                </Pill>
+              ))}
+            </div>
+            <TextArea
+              className="mt-4"
+              rows={2}
+              disabled={!swap}
+              value={form.reasonText}
+              onChange={(e) => hw.patch({ reasonText: e.target.value })}
+              placeholder={t('Describe the cause, e.g. "Battery swells, screen flickers"')}
+              aria-label={t('Describe the cause')}
+            />
+          </Card>
+
+          <Card title={t('Place, date & signatures')} icon={<MapPin size={18} />} description={t('The signature fields stay empty so both parties can sign.')}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={t('Location')}>
+                <Input value={form.location} onChange={(e) => hw.patch({ location: e.target.value })} />
+              </Field>
+              <Field label={t('Date')}>
+                <Input type="date" value={form.date} onChange={(e) => hw.patch({ date: e.target.value })} />
+              </Field>
+              <Field label={t('Odido representative (printed under OSS Support)')} className="sm:col-span-2">
+                <Input value={form.representative} onChange={(e) => hw.patch({ representative: e.target.value })} placeholder={t('Your name')} />
+              </Field>
+            </div>
+          </Card>
+
+          <FormAppearance />
+        </div>
+        {wide && previewPanel}
+      </div>
+
+      {enlarged && (
+        <Modal open wide onClose={() => setEnlarged(false)} title={t('Preview')} description={pdfFileName(form)} footer={
+          <Button variant="primary" loading={busy} icon={<Download size={16} />} onClick={generate}>
+            {t('Generate PDF')}
+          </Button>
+        }>
+          <div className="flex justify-center">
+            <Preview width={520} />
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+function FormAppearance() {
+  const t = useT();
+  const { prefs, setPrefs, form } = useHw();
+  const toast = useStore((s) => s.toast);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const onFile = async (f: File) => {
+    if (f.size > 400_000) return toast('error', 'This image is too large', 'Use a logo image smaller than 400 KB.');
+    const reader = new FileReader();
+    reader.onload = () => {
+      setPrefs({ logo: String(reader.result) });
+      toast('success', 'Logo saved');
+    };
+    reader.readAsDataURL(f);
+  };
+  return (
+    <Disclosure title={t('Form appearance')} description={t('Colours and logo')} icon={<ImagePlus size={18} />}>
+      <div className="space-y-5">
+        <div>
+          <div className="tk-label">{t('Colours')}</div>
+          <div className="flex flex-wrap gap-2">
+            <Pill on={form.theme === 'dark'} onClick={() => setPrefs({ theme: 'dark' })}>
+              {t('Dark — like the original')}
+            </Pill>
+            <Pill on={form.theme === 'light'} onClick={() => setPrefs({ theme: 'light' })}>
+              {t('Light — best for printing')}
+            </Pill>
+          </div>
+        </div>
+        <div>
+          <div className="tk-label">{t('Logo')}</div>
+          <p className="tk-help !mt-0 mb-3">{t('A built-in Odido wordmark is used. Upload the official logo image for an exact match.')}</p>
+          <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/svg+xml" className="hidden" onChange={(e) => (e.target.files?.[0] && onFile(e.target.files[0]), (e.target.value = ''))} />
+          <div className="flex flex-wrap gap-2">
+            <Button icon={<ImagePlus size={15} />} onClick={() => fileRef.current?.click()}>
+              {prefs.logo ? t('Replace logo') : t('Upload official logo')}
+            </Button>
+            {prefs.logo && (
+              <Button variant="ghost" icon={<Trash2 size={15} />} onClick={() => setPrefs({ logo: null })}>
+                {t('Use built-in logo')}
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+    </Disclosure>
+  );
+}

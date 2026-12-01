@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>SCTASK0010001 | Catalog Task | Service Operations Workspace</title></head>
+<body>
+<script>
+  window.g_ck = 'mock-session-token-1234567890';
+  class Rec extends HTMLElement {
+    constructor() {
+      super();
+      const r = this.attachShadow({ mode: 'open' });
+      r.innerHTML = `
+        <div class="form-field"><label for="f1">Requested for</label><input id="f1" value="Jan Jansen"></div>
+        <div class="form-field"><label for="f2">E-mail</label><input id="f2" value="jan.jansen@odido.nl"></div>
+        <div class="form-field"><label for="f3">Short description</label><input id="f3" value="Laptop screen broken"></div>`;
+    }
+  }
+  customElements.define('sn-record-form', Rec);
+  document.body.appendChild(document.createElement('sn-record-form'));
+</script>
+</body>
+</html>

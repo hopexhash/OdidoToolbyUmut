@@ -28,6 +28,10 @@ const out = await build({
 });
 const mod = await import('data:text/javascript;base64,' + Buffer.from(out[0].output[0].code).toString('base64'));
 const bookmarklet = (domains) => mod.buildBookmarklet(HOST, domains).replace(/^javascript:/, '');
+const hwBookmarklet = (domains) => mod.buildBookmarklet(HOST, domains, { open: 'hardware' }).replace(/^javascript:/, '');
+const RITM_ID = 'aeed229047801200e0ef563dbb9a71c2';
+const CHLOE_ID = '5137153cc611227c000bbd1bd8cd2005';
+const TASK_ID = 'b1b2b3b4c5c6d7d8e9e0f1f2a3a4b5b6';
 
 const da = (v, d = v) => ({ value: v, display_value: d });
 const INCIDENT = {
@@ -72,7 +76,14 @@ async function newPage() {
       restCalls.push({ path: p, token: route.request().headers()['x-usertoken'] });
       const json = (result) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ result }) });
       if (p === `/api/now/table/incident/${SYS_ID}`) return json(INCIDENT);
+      if (p === `/api/now/table/sys_user/${CHLOE_ID}`)
+        return json(Object.fromEntries(Object.entries({ name: 'Chloe Behr', first_name: 'Chloe', user_name: 'ID080474', employee_number: '', email: 'chloe.behr@odido.nl', mobile_phone: '', phone: '' }).map(([k, v]) => [k, da(v)])));
       if (p.startsWith('/api/now/table/sys_user/')) return json(Object.fromEntries(Object.entries(USER).map(([k, v]) => [k, da(v)])));
+      if (p === `/api/now/table/sc_req_item/${RITM_ID}`)
+        return json({ number: da('RITM0012345'), requested_for: da(CHLOE_ID, 'Chloe Behr'), short_description: da('Leaver – return laptop and accessories'), cat_item: da('', 'Hardware return'), description: da('') });
+      if (p.startsWith('/api/now/table/sc_task/')) return route.fulfill({ status: 403, contentType: 'application/json', body: '{"error":{"message":"User Not Authorized"}}' });
+      if (p === '/api/now/table/cmdb_ci_computer')
+        return json(url.searchParams.get('sysparm_query').includes(CHLOE_ID) ? [{ name: 'OLTfg1rj64', asset_tag: 'P000874', serial_number: '5CG3211XYZ', model_id: 'HP EliteBook 840 G10', sys_class_name: 'Computer' }] : []);
       if (p === '/api/now/table/task_sla')
         return json([{ sla: 'Resolution P2 (8h)', stage: 'In progress', has_breached: 'false', planned_end_time: '2026-11-23 17:00:00', business_percentage: '62.5', business_time_left: '3 Hours' }]);
       if (p === '/api/now/table/kb_knowledge') return json([{ sys_id: 'a'.repeat(32), number: 'KB0010042', short_description: 'Troubleshooting GlobalProtect VPN disconnects' }]);
@@ -81,7 +92,19 @@ async function newPage() {
       if (p.startsWith('/api/now/table/cmdb_ci/')) return json({ name: 'LT-AMS-04521', sys_class_name: 'Computer', serial_number: 'DL7440-XYZ', model_id: 'Latitude 7440' });
       return route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":{"message":"not mocked"}}' });
     }
-    const file = p.startsWith('/incident.do') ? 'classic-form.html' : p.startsWith('/now/nav/ui') ? 'polaris.html' : p.startsWith('/now/sow') ? 'workspace.html' : null;
+    const file = p.startsWith('/incident.do')
+      ? 'classic-form.html'
+      : p.startsWith('/sc_req_item.do')
+        ? 'ritm-form.html'
+        : p.startsWith('/now/sow/record/sc_task')
+          ? 'task-labels.html'
+          : p.startsWith('/now/nav/ui')
+            ? 'polaris.html'
+            : p.startsWith('/now/sow')
+              ? 'workspace.html'
+              : p.startsWith('/navpage.do')
+                ? 'workspace.html'
+                : null;
     if (!file) return route.fulfill({ status: 404, body: 'nf' });
     return route.fulfill({ contentType: 'text/html', body: readFileSync(join(here, 'mock', file)) });
   });
@@ -257,6 +280,140 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
   check('security: after authorization the ticket is scanned', true);
   await ctx.close();
   await c2.close();
+}
+
+// ───────────── 5. Hardware Form Generator ─────────────
+{
+  const { execFileSync } = await import('node:child_process');
+  const { inflateSync } = await import('node:zlib');
+  const pdfText = (file) => { try { return execFileSync('pdftotext', ['-layout', file, '-'], { encoding: 'utf8' }); } catch { return null; } };
+  const pdfContent = (file) => {
+    const buf = readFileSync(file);
+    const s = buf.toString('latin1');
+    const i = s.indexOf('4 0 obj');
+    const a = s.indexOf('stream\n', i) + 7;
+    const b = s.indexOf('\nendstream', a);
+    return inflateSync(buf.subarray(a, b)).toString('latin1');
+  };
+  // Where the X of each form-type checkbox is drawn (see layout.ts)
+  const typeMark = (i) => `501.6 ${(Math.round((841.89 - (150 + i * 15.5 + 3.8 + 1.6)) * 100) / 100)} m`;
+
+  const { page, ctx } = await newPage();
+  await page.goto(`${SN}/sc_req_item.do?sys_id=${RITM_ID}`);
+  const t0 = Date.now();
+  await page.evaluate(hwBookmarklet(['dev-test.service-now.com']));
+  await tk(page).locator('text=Filled in from RITM0012345').waitFor({ timeout: 10000 });
+  const elapsed = Date.now() - t0;
+  check('hardware: one bookmark click opens the form already filled in', true, `${elapsed} ms`);
+  const val = async (label) => tk(page).getByRole('textbox', { name: label, exact: true }).inputValue();
+  check('hardware: RITM → requested for → employee', (await val('Employee name')) === 'Chloe Behr');
+  check('hardware: employee ID from user record', (await val('Employee ID')) === 'ID080474');
+  check('hardware: email from user record', (await val('Email')) === 'chloe.behr@odido.nl');
+  check('hardware: ticket number as ServiceNow reference', (await val('ServiceNow reference')) === 'RITM0012345');
+  check('hardware: current device = assigned computer', (await val('Current device')) === 'OLTfg1rj64');
+  check('hardware: missing phone stays empty (never invented)', (await val('Phone number (optional)')) === '');
+  check('hardware: form type suggested (not pre-selected) from request text', (await tk(page).getByRole('radio', { name: 'Leaver' }).textContent()).includes('Suggested') && (await tk(page).getByRole('radio', { name: 'Leaver' }).getAttribute('aria-checked')) === 'false');
+  check('hardware: notes stepper/output hidden on this section', !(await shadowText(page)).includes('Review & insert your notes'));
+  await tk(page).getByRole('radio', { name: 'Leaver' }).click();
+  await page.waitForTimeout(500);
+  const previewInk = await tk(page).locator('canvas[aria-label="Preview"]').first().evaluate((c) => {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let bright = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] > 200) bright++;
+    return { w: c.width, bright };
+  });
+  check('hardware: live preview is drawn', previewInk.w > 100 && previewInk.bright > 500, JSON.stringify(previewInk));
+  await page.screenshot({ path: join(shots, '8-hardware-form.png') });
+
+  // All four form types → PDF
+  const types = ['Joiner', 'Leaver', 'Swap Defect', 'Swap Upgrade'];
+  for (let i = 0; i < types.length; i++) {
+    await tk(page).getByRole('radio', { name: types[i] }).click();
+    if (types[i] === 'Swap Defect') {
+      await tk(page).getByRole('button', { name: 'Battery' }).click();
+      await tk(page).getByRole('textbox', { name: 'Describe the cause' }).fill('Battery swells');
+    }
+    const [dl] = await Promise.all([page.waitForEvent('download'), tk(page).getByRole('button', { name: 'Generate PDF' }).first().click()]);
+    const file = join(shots, `hw-${i}.pdf`);
+    await dl.saveAs(file);
+    const head = readFileSync(file).subarray(0, 5).toString();
+    const content = pdfContent(file);
+    const others = [0, 1, 2, 3].filter((j) => j !== i);
+    check(`hardware: ${types[i]} PDF generated with only its box ticked`, head === '%PDF-' && content.includes(typeMark(i)) && others.every((j) => !content.includes(typeMark(j))));
+    if (i === 1) {
+      check('hardware: filename Odido_Hardware_Form_NAME_TICKET.pdf', dl.suggestedFilename() === 'Odido_Hardware_Form_Chloe_Behr_RITM0012345.pdf', dl.suggestedFilename());
+      const txt = pdfText(file);
+      if (txt) {
+        check('hardware: PDF contains the employee data as real text', ['Chloe Behr', 'ID080474', 'chloe.behr@odido.nl', 'RITM0012345', 'OLTfg1rj64'].every((x) => txt.includes(x)));
+        check('hardware: PDF contains the agreement articles and today\'s date', txt.includes('Article 3') && txt.includes('Business Security') && /\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday), [A-Z][a-z]+ \d{1,2}, \d{4}/.test(txt));
+      }
+      try { execFileSync('pdftoppm', ['-r', '90', '-png', '-singlefile', file, join(shots, '9-hardware-pdf-leaver')]); } catch { /* optional */ }
+    }
+    if (i === 2) {
+      const txt = pdfText(file);
+      if (txt) check('hardware: swap reason printed on swap form', txt.includes('Battery swells'));
+    }
+  }
+
+  // Validation — never generate without name/type
+  page.once('dialog', (d) => d.accept());
+  await tk(page).getByRole('button', { name: 'Clear form' }).click();
+  let downloaded = false;
+  page.once('download', () => (downloaded = true));
+  await tk(page).getByRole('button', { name: 'Generate PDF' }).first().click();
+  await tk(page).locator('text=Before you can generate the PDF').waitFor({ timeout: 3000 });
+  await page.waitForTimeout(500);
+  check('hardware: empty form is blocked with a clear message (no PDF)', !downloaded);
+
+  // Manual entry
+  await tk(page).getByRole('button', { name: 'Manual entry' }).click();
+  await tk(page).getByRole('textbox', { name: 'Employee name', exact: true }).fill('Piet de Vries');
+  await tk(page).getByRole('radio', { name: 'Joiner' }).click();
+  const [dl2] = await Promise.all([page.waitForEvent('download'), tk(page).getByRole('button', { name: 'Generate PDF' }).first().click()]);
+  check('hardware: manual entry works without ServiceNow data', dl2.suggestedFilename() === 'Odido_Hardware_Form_Piet_de_Vries.pdf', dl2.suggestedFilename());
+
+  // Regular bookmark still toggles the toolkit
+  await page.evaluate(bookmarklet(['dev-test.service-now.com']));
+  await page.waitForTimeout(700);
+  check('hardware: regular bookmark still toggles the toolkit', !(await shadowText(page)).includes('Generate PDF'));
+  await page.evaluate(hwBookmarklet(['dev-test.service-now.com']));
+  await tk(page).getByRole('button', { name: 'Generate PDF' }).first().waitFor({ timeout: 3000 });
+  check('hardware: hardware bookmark reopens straight on Hardware Forms', true);
+  await ctx.close();
+}
+{
+  // User record in Workspace (REST)
+  const { page, ctx } = await newPage();
+  await page.goto(`${SN}/now/sow/record/sys_user/${CHLOE_ID}`);
+  await page.evaluate(hwBookmarklet(['dev-test.service-now.com']));
+  await tk(page).locator('text=Filled in from Chloe Behr').waitFor({ timeout: 10000 });
+  const v = await tk(page).getByRole('textbox', { name: 'Employee ID', exact: true }).inputValue();
+  check('hardware: works on a user record (sys_user) in Workspace', v === 'ID080474');
+  check('hardware: user record → no false "missing ticket" warning', !(await shadowText(page)).includes('No ticket number was found'));
+  await ctx.close();
+}
+{
+  // REST blocked → label-based reading + title
+  const { page, ctx } = await newPage();
+  await page.goto(`${SN}/now/sow/record/sc_task/${TASK_ID}`);
+  await page.evaluate(hwBookmarklet(['dev-test.service-now.com']));
+  await tk(page).locator('text=no access').first().waitFor({ timeout: 10000 });
+  const name = await tk(page).getByRole('textbox', { name: 'Employee name', exact: true }).inputValue();
+  const email = await tk(page).getByRole('textbox', { name: 'Email', exact: true }).inputValue();
+  const ref = await tk(page).getByRole('textbox', { name: 'ServiceNow reference', exact: true }).inputValue();
+  check('hardware: REST blocked → reads the page by its labels (no fixed selectors)', name === 'Jan Jansen' && email === 'jan.jansen@odido.nl', `${name} / ${email}`);
+  check('hardware: ticket number from page title', ref === 'SCTASK0010001', ref);
+  check('hardware: Swap Defect suggested from "screen broken"', (await tk(page).getByRole('radio', { name: 'Swap Defect' }).textContent()).includes('Suggested'));
+  await ctx.close();
+}
+{
+  // ServiceNow page without a record
+  const { page, ctx } = await newPage();
+  await page.goto(`${SN}/navpage.do`);
+  await page.evaluate(hwBookmarklet(['dev-test.service-now.com']));
+  await tk(page).locator('text=No ServiceNow record was found').waitFor({ timeout: 10000 });
+  check('hardware: clear warning when no record is open', true);
+  await ctx.close();
 }
 
 await browser.close();

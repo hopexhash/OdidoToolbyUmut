@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AlertTriangle, BookmarkPlus, Check, ChevronDown, ClipboardCopy, Lock, MousePointerClick, ScanSearch, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, BookmarkPlus, Check, ChevronDown, ClipboardCopy, FileText, Lock, MousePointerClick, ScanSearch, ShieldCheck } from 'lucide-react';
 import { buildBookmarklet, DEFAULT_DOMAINS, normalizeDomains } from '../shared/bookmarklet';
 
 type Lang = 'en' | 'nl';
@@ -22,6 +22,10 @@ const T = {
     s2b: 'Drag the blue button below onto the bookmarks bar.',
     s2c: 'Open a ticket in ServiceNow and click the bookmark.',
     drag: 'Drag me to your bookmarks bar',
+    hwTitle: 'Extra: Hardware Form button',
+    hwText: 'Generates the Odido Hardware Asset Form in seconds. Open a user, incident or request in ServiceNow, click this button, check the form and click Generate PDF.',
+    hwDrag: 'Drag this one too if you make hardware forms',
+    copyHw: 'Copy Hardware Form code',
     dontClick: 'Almost! Don’t click the button here — drag it to your bookmarks bar.',
     s3: 'Can’t drag? Add it by hand',
     edge: 'Microsoft Edge', chrome: 'Google Chrome',
@@ -55,6 +59,10 @@ const T = {
     s2b: 'Sleep de blauwe knop hieronder naar de bladwijzerbalk.',
     s2c: 'Open een ticket in ServiceNow en klik op de bladwijzer.',
     drag: 'Sleep mij naar je bladwijzerbalk',
+    hwTitle: 'Extra: knop voor het hardwareformulier',
+    hwText: 'Maakt het Odido Hardware Asset Form in een paar seconden. Open een gebruiker, incident of aanvraag in ServiceNow, klik op deze knop, controleer het formulier en klik op PDF maken.',
+    hwDrag: 'Sleep deze ook als je hardwareformulieren maakt',
+    copyHw: 'Code voor hardwareformulier kopiëren',
     dontClick: 'Bijna! Klik hier niet op de knop — sleep hem naar je bladwijzerbalk.',
     s3: 'Lukt slepen niet? Voeg hem handmatig toe',
     edge: 'Microsoft Edge', chrome: 'Google Chrome',
@@ -119,7 +127,10 @@ export function InstallPage() {
   const [uiScript, setUiScript] = useState(() => store.get('itsmtk.install.uiScript', ''));
   const domains = normalizeDomains(domainText.split(/[\n,]/));
   const code = useMemo(() => buildBookmarklet(base, domains, { uiScript }), [base, domains.join('|'), uiScript]);
+  const hwCode = useMemo(() => buildBookmarklet(base, domains, { uiScript, open: 'hardware' }), [base, domains.join('|'), uiScript]);
   const linkRef = useRef<HTMLAnchorElement>(null);
+  const hwRef = useRef<HTMLAnchorElement>(null);
+  const [copiedHw, setCopiedHw] = useState(false);
   const [version, setVersion] = useState<VersionInfo | null>(null);
   const [copied, setCopied] = useState(false);
   const [hint, setHint] = useState(false);
@@ -134,7 +145,8 @@ export function InstallPage() {
   useEffect(() => {
     // React blocks javascript: URLs in JSX props, so set the href directly.
     linkRef.current?.setAttribute('href', code);
-  }, [code]);
+    hwRef.current?.setAttribute('href', hwCode);
+  }, [code, hwCode]);
   useEffect(() => {
     fetch(`${base}version.json?t=${Date.now()}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -247,6 +259,30 @@ export function InstallPage() {
           {hint && <p className="mt-4 rounded-xl bg-brand-50 px-4 py-3 text-[14px] text-brand-800">{L.dontClick}</p>}
         </Step>
 
+        <section className="rounded-3xl border border-ink-200/70 bg-white p-7 shadow-card sm:p-8">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+            <div className="flex-1">
+              <h2 className="text-[19px] font-semibold tracking-[-0.01em]">{L.hwTitle}</h2>
+              <p className="mt-2 text-[14px] leading-relaxed text-ink-600">{L.hwText}</p>
+            </div>
+            <div className="flex flex-col items-center gap-2">
+              <a
+                ref={hwRef}
+                draggable
+                onClick={(e) => {
+                  e.preventDefault();
+                  setHint(true);
+                }}
+                title={L.hwDrag}
+                className="inline-flex cursor-grab items-center gap-2.5 rounded-2xl bg-ink-900 px-6 py-3.5 text-[15px] font-semibold text-white shadow-lg shadow-ink-900/20 transition hover:-translate-y-0.5 active:cursor-grabbing"
+              >
+                <FileText size={18} /> Odido Hardware Form
+              </a>
+              <span className="text-[12.5px] text-ink-500">{L.hwDrag}</span>
+            </div>
+          </div>
+        </section>
+
         <details className="group rounded-3xl border border-ink-200/70 bg-white shadow-card">
           <summary className="flex cursor-pointer list-none items-center gap-3 p-7 text-[16px] font-semibold">
             {L.s3}
@@ -272,6 +308,22 @@ export function InstallPage() {
             <button type="button" onClick={copy} className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-ink-900 px-5 text-[14px] font-medium text-white transition hover:bg-ink-800">
               {copied ? <Check size={16} /> : <ClipboardCopy size={16} />}
               {copied ? L.copied : L.copy}
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(hwCode);
+                  setCopiedHw(true);
+                  setTimeout(() => setCopiedHw(false), 2000);
+                } catch {
+                  /* ignore */
+                }
+              }}
+              className="ml-2 mt-5 inline-flex h-11 items-center gap-2 rounded-xl border border-ink-200 bg-white px-5 text-[14px] font-medium text-ink-800 transition hover:bg-ink-50"
+            >
+              {copiedHw ? <Check size={16} /> : <ClipboardCopy size={16} />}
+              {copiedHw ? L.copied : L.copyHw}
             </button>
           </div>
         </details>

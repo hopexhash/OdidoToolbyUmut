@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle, Check, CheckCircle2, ClipboardPen, FileText, Info, Maximize2, Minimize2, Minus, PhoneCall, RefreshCw,
-  Settings as SettingsIcon, Sparkles, Ticket, X,
+  Settings as SettingsIcon, Sparkles, Ticket, X, Laptop,
 } from 'lucide-react';
 import { getBoot, VERSION } from '../boot';
 import { useT } from '../i18n';
@@ -19,6 +19,7 @@ import { UpdateTab } from './tabs/UpdateTab';
 import { TemplatesTab } from './tabs/TemplatesTab';
 import { AssistantTab } from './tabs/AssistantTab';
 import { SettingsTab } from './tabs/SettingsTab';
+import { HardwareFormsTab } from './tabs/HardwareFormsTab';
 
 const NAV: { id: TabId; label: string; icon: (s: number) => JSX.Element }[] = [
   { id: 'ticket', label: 'Ticket', icon: (s) => <Ticket size={s} /> },
@@ -26,6 +27,7 @@ const NAV: { id: TabId; label: string; icon: (s: number) => JSX.Element }[] = [
   { id: 'update', label: 'Update Ticket', icon: (s) => <ClipboardPen size={s} /> },
   { id: 'templates', label: 'Templates', icon: (s) => <FileText size={s} /> },
   { id: 'assistant', label: 'AI Assistant', icon: (s) => <Sparkles size={s} /> },
+  { id: 'hardware', label: 'Hardware Forms', icon: (s) => <Laptop size={s} /> },
   { id: 'settings', label: 'Settings', icon: (s) => <SettingsIcon size={s} /> },
 ];
 
@@ -150,7 +152,7 @@ function MiniBar({ controls }: { controls: WindowControls }) {
 
 function Header({ controls, authorized }: { controls: WindowControls; authorized: boolean }) {
   const t = useT();
-  const { snapshot, scanning, rescan } = useStore();
+  const { snapshot, scanning, rescan, tab } = useStore();
   const { completion } = useDerived();
   const boot = getBoot();
   const number = snapshot?.fields.number?.display;
@@ -183,7 +185,7 @@ function Header({ controls, authorized }: { controls: WindowControls; authorized
           {t('Bookmark update available')}
         </Badge>
       )}
-      {authorized && (
+      {authorized && tab !== 'hardware' && (
         <Tooltip label={completion.missing.length ? `${t('Still to do')}: ${completion.missing.map((m) => t(m)).join(', ')}` : t('Everything is filled in')} align="right">
           <span className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-ink-50 dark:hover:bg-ink-850" tabIndex={0}>
             <ProgressRing pct={completion.pct} />
@@ -271,11 +273,12 @@ function Body({ width }: { width: number }) {
     update: <UpdateTab />,
     templates: <TemplatesTab />,
     assistant: <AssistantTab />,
+    hardware: <HardwareFormsTab />,
     settings: <SettingsTab />,
   }[tab];
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <Stepper compact={width < (lang === 'nl' ? 1320 : 1100)} />
+      {tab !== 'hardware' && <Stepper compact={width < (lang === 'nl' ? 1320 : 1100)} />}
       <div className="flex min-h-0 flex-1">
         <nav
           aria-label={t('Sections')}
@@ -317,9 +320,9 @@ function Body({ width }: { width: number }) {
         </nav>
         <div className={cx('flex min-h-0 min-w-0 flex-1', showOutputSide ? 'flex-row' : 'flex-col')}>
           <main key={tab} className="min-h-0 min-w-0 flex-1 animate-tk-rise overflow-y-auto bg-ink-50 px-7 py-6 dark:bg-ink-950">
-            <div className="mx-auto max-w-[760px]">{content}</div>
+            <div className={cx('mx-auto', tab === 'hardware' ? 'max-w-[1100px]' : 'max-w-[760px]')}>{content}</div>
           </main>
-          <OutputPanel side={showOutputSide} />
+          {tab !== 'hardware' && <OutputPanel side={showOutputSide} />}
         </div>
       </div>
     </div>

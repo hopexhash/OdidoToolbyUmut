@@ -5,6 +5,8 @@ import { HOST_ID } from './core/sn/dom';
 import { VERSION } from './boot';
 import { visibility } from './ui/visibility';
 import { registerFonts } from './fonts';
+import { getBoot } from './boot';
+import { TAB_IDS, useStore, type TabId } from './state/store';
 
 /**
  * Entry point of the injected bundle. Mounts the toolkit into an isolated
@@ -15,6 +17,8 @@ interface Api {
   version: string;
   toggle(): void;
   show(): void;
+  /** Shows the toolkit on a given section (used by the Hardware Form bookmark). */
+  open(section: string): void;
   destroy(): void;
 }
 
@@ -24,8 +28,13 @@ declare global {
   }
 }
 
+function openSection(section?: string) {
+  if (section && TAB_IDS.includes(section as TabId)) useStore.getState().setTab(section as TabId);
+}
+
 function mount(): Api {
   registerFonts();
+  openSection(getBoot().open);
   document.getElementById(HOST_ID)?.remove();
   const host = document.createElement('div');
   host.id = HOST_ID;
@@ -48,6 +57,11 @@ function mount(): Api {
     version: VERSION,
     toggle: () => visibility.toggle(),
     show: () => visibility.show(),
+    open: (section) => {
+      openSection(section);
+      visibility.show();
+      window.dispatchEvent(new CustomEvent('itsmtk:open', { detail: section }));
+    },
     destroy: () => {
       try {
         root.unmount();

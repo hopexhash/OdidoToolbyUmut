@@ -32,6 +32,8 @@ export interface BookmarkletOptions {
    * The bookmarklet then loads /<name>.jsdbx from the instance itself (same origin).
    */
   uiScript?: string;
+  /** Opens a specific section directly, e.g. "hardware" for the Hardware Form bookmark. */
+  open?: string;
 }
 
 export function buildBookmarklet(baseUrl: string, domains: string[], opts: BookmarkletOptions = {}): string {
@@ -44,7 +46,7 @@ export function buildBookmarklet(baseUrl: string, domains: string[], opts: Bookm
     `var h=location.hostname.toLowerCase(),a=${JSON.stringify(list)},ok=false,i,d;` +
     `for(i=0;i<a.length;i++){d=a[i];if(d===h||(d.charAt(0)==='*'&&h.slice(-(d.length-1))===d.slice(1)))ok=true}` +
     `if(!ok){alert('ITSM Toolkit: '+h+' is not an authorized ServiceNow instance.');return}` +
-    `window.__SNTK_BOOT={base:${JSON.stringify(base)},bv:${BOOKMARKLET_PROTOCOL},domains:a};` +
+    `window.__SNTK_BOOT={base:${JSON.stringify(base)},bv:${BOOKMARKLET_PROTOCOL},domains:a${opts.open ? `,open:${JSON.stringify(opts.open.replace(/[^a-z]/g, ''))}` : ''}};` +
     `var s=document.createElement('script');s.src=${src};` +
     `s.onerror=function(){alert('ITSM Toolkit could not be loaded from '+${JSON.stringify(base)}+'. The host may be unreachable or this page blocks external scripts (Content-Security-Policy).')};` +
     `(document.head||document.documentElement).appendChild(s)` +

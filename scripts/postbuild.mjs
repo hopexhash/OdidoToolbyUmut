@@ -36,7 +36,10 @@ const loader = `/* ITSM Toolkit loader v${version} (${builtAt}) */
   var boot = w.__SNTK_BOOT || (w.__SNTK_BOOT = { base: base, bv: 0, domains: [] });
   boot.latestVersion = VERSION;
   boot.bookmarkletOutdated = (boot.bv || 0) < MIN_BOOKMARKLET;
-  if (w.__SNTK && w.__SNTK.version === VERSION && !w.__SNTK_FORCE) { w.__SNTK.toggle(); return; }
+  if (w.__SNTK && w.__SNTK.version === VERSION && !w.__SNTK_FORCE) {
+    if (boot.open && w.__SNTK.open) w.__SNTK.open(boot.open); else w.__SNTK.toggle();
+    return;
+  }
   w.__SNTK_FORCE = false;
   var s = document.createElement('script');
   s.src = base + FILE;

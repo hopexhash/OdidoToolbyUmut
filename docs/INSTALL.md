@@ -84,3 +84,36 @@ The toolkit starts with **no templates**. Import your own file via *Templates �
 }
 ```
 Categories: Hardware, Software, Network, Appointments, Pending, Escalation, Resolution.
+
+## 7. Hardware Form Generator
+
+### Install the button (Chrome / Edge)
+1. Open the install page and fill in your ServiceNow address (step 1).
+2. Show the bookmarks/favorites bar: **Ctrl + Shift + B**.
+3. Drag the black **Odido Hardware Form** button onto the bar.
+   *Can't drag?* Click **Copy Hardware Form code**, then in Edge: Ctrl + Shift + O → *Favorites bar* → ⋯ → *Add favorite*;
+   in Chrome: Ctrl + Shift + O → *Bookmarks bar* → ⋮ → *Add new bookmark*. Name it *Odido Hardware Form* and paste the code as URL.
+
+### Use it (≈10 seconds)
+1. Open a user, incident, request item, catalog task or asset in ServiceNow.
+2. Click **Odido Hardware Form** in the favorites bar — the form opens already filled in.
+3. Check the details, choose **Joiner / Leaver / Swap Defect / Swap Upgrade**, tick the hardware.
+4. Click **Generate PDF**. The file `Odido_Hardware_Form_NAME_TICKET.pdf` is downloaded.
+
+### Where the data comes from
+| Form field | Source (first match wins) |
+|---|---|
+| Employee | Record's affected user / requested for / opened for / caller; a `sys_user` record itself; an asset's *assigned to*; a catalog task's requested item |
+| ID | `sys_user.employee_number`, otherwise `sys_user.user_name` |
+| E-mail / Phone | `sys_user.email` / `mobile_phone` or `phone` |
+| ServiceNow reference | The record number (page title as fallback) |
+| Current device | The ticket's CI when it is a computer, otherwise the employee's assigned computer (`cmdb_ci_computer`, `alm_hardware`) |
+| New device | `u_new_device`-style fields when present; otherwise typed or picked from the device list |
+
+When the REST API is not available, the toolkit reads the open form and the page's field labels (e.g. *Requested for*, *E-mail*).
+Nothing is ever guessed: missing values stay empty and are marked *Not found*. A PDF can only be generated with a name and a form type.
+
+### Appearance
+*Form appearance* lets you switch between **Dark** (like the original) and **Light** (printer friendly) and upload the official Odido logo
+(PNG/JPG/SVG, max 400 KB, stored in this browser only). The fixed document texts (agreement and articles) are in
+`src/toolkit/core/hardware/model.ts` (`DOC`).

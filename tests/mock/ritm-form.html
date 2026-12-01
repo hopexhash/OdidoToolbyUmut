@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>RITM0012345 | Requested Item | ServiceNow</title>
+<style>* { font-family: "Comic Sans MS" !important; } body { font-size: 20px; margin: 20px; }</style>
+<script>Array.prototype.toJSON = function () { return JSON.stringify(this.slice()); }; window.__submits = 0;</script>
+</head>
+<body>
+<form onsubmit="window.__submits++; return false;">
+  <h1>Requested Item RITM0012345</h1>
+  <input id="sc_req_item.number" value="RITM0012345">
+  <input type="hidden" id="sc_req_item.requested_for" value="5137153cc611227c000bbd1bd8cd2005">
+  <input id="sys_display.sc_req_item.requested_for" value="Chloe Behr">
+  <input id="sc_req_item.short_description" value="Leaver – return laptop and accessories">
+  <textarea id="sc_req_item.work_notes"></textarea><textarea id="sc_req_item.comments"></textarea>
+</form>
+<script>
+  window.g_ck = 'mock-session-token-1234567890';
+  window.g_user = { fullName: 'Umut Tester' };
+  var T = 'sc_req_item', F = ['number','requested_for','short_description','work_notes','comments'];
+  window.g_form = {
+    getTableName: function () { return T; },
+    getUniqueValue: function () { return 'aeed229047801200e0ef563dbb9a71c2'; },
+    hasField: function (f) { return F.indexOf(f) >= 0; },
+    getControl: function (f) { return document.getElementById(T + '.' + f); },
+    getDisplayBox: function (f) { return document.getElementById('sys_display.' + T + '.' + f); },
+    getValue: function (f) { var c = this.getControl(f); return c ? c.value : ''; },
+    setValue: function (f, v) { var c = this.getControl(f); if (c) c.value = v; }
+  };
+</script>
+</body>
+</html>

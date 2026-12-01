@@ -7,6 +7,8 @@ export interface BootInfo {
   domains: string[];
   latestVersion?: string;
   bookmarkletOutdated?: boolean;
+  /** Section to open directly (e.g. "hardware" from the Hardware Form bookmark). */
+  open?: string;
 }
 
 export function getBoot(): BootInfo {
@@ -17,6 +19,7 @@ export function getBoot(): BootInfo {
     domains: Array.isArray(b.domains) ? b.domains : [],
     latestVersion: b.latestVersion,
     bookmarkletOutdated: !!b.bookmarkletOutdated,
+    open: typeof b.open === 'string' ? b.open : undefined,
   };
 }
 

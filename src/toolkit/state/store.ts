@@ -7,8 +7,8 @@ import { safeStringify } from '../core/safeJson';
 import { storage } from '../core/storage';
 import type { Template } from '../core/templates/engine';
 
-export type TabId = 'ticket' | 'contact' | 'update' | 'templates' | 'assistant' | 'settings';
-const TAB_IDS: TabId[] = ['ticket', 'contact', 'update', 'templates', 'assistant', 'settings'];
+export type TabId = 'ticket' | 'contact' | 'update' | 'templates' | 'assistant' | 'hardware' | 'settings';
+export const TAB_IDS: TabId[] = ['ticket', 'contact', 'update', 'templates', 'assistant', 'hardware', 'settings'];
 
 export interface RecentTicket {
   number: string;
