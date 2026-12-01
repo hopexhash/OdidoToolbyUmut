@@ -28,24 +28,13 @@ export interface PastedData {
   devices: DeviceOption[];
   currentDevice: string;
   description: string;
+  /** sys_id of the employee referenced by a ticket (XML export has no dot-walking). */
+  userSysId: string;
 }
 
 const USER_PREFIXES = ['u_affected_user', 'requested_for', 'request_item.requested_for', 'opened_for', 'subject_person', 'caller_id', 'assigned_to'];
-const USER_ATTRS = ['name', 'first_name', 'user_name', 'employee_number', 'email', 'mobile_phone', 'phone'];
-
-/** Fields requested in the data link (unknown fields are ignored by ServiceNow). */
-function linkFields(table: string): string[] {
-  if (table === 'sys_user') return ['sys_id', 'name', 'first_name', 'user_name', 'employee_number', 'email', 'mobile_phone', 'phone'];
-  const base = [
-    'number', 'short_description', 'description', 'state', 'priority', 'impact', 'urgency', 'assignment_group', 'assigned_to', 'cat_item',
-    'cmdb_ci', 'cmdb_ci.name', 'cmdb_ci.sys_class_name', 'name', 'serial_number', 'asset_tag', 'model_id', 'sys_class_name', 'work_notes', 'comments',
-  ];
-  for (const p of USER_PREFIXES) {
-    base.push(p);
-    for (const a of USER_ATTRS) base.push(`${p}.${a}`);
-  }
-  return base;
-}
+const USER_REFS = ['u_affected_user', 'u_affected_end_user', 'requested_for', 'u_requested_for', 'opened_for', 'subject_person', 'caller_id'];
+const SYS_ID = /^[0-9a-f]{32}$/;
 
 export interface DataLink {
   host: string;
@@ -54,7 +43,16 @@ export interface DataLink {
   url: string;
 }
 
-/** Builds the "data link" for a ServiceNow record URL (classic, Next Experience or Workspace). */
+/**
+ * ServiceNow's built-in XML export (the same as "Export → XML" in a list).
+ * It runs with the technician's normal logged-in session — unlike the REST API,
+ * which many instances only accept with extra authentication.
+ */
+export function xmlExportUrl(host: string, table: string, query: string): string {
+  return `https://${host}/${table}_list.do?XML&sysparm_query=${encodeURIComponent(query)}`;
+}
+
+/** Builds the export link for a ServiceNow record URL (classic, Next Experience or Workspace). */
 export function buildDataLink(recordUrl: string): DataLink | null {
   let u: URL;
   try {
@@ -65,23 +63,17 @@ export function buildDataLink(recordUrl: string): DataLink | null {
   if (u.protocol !== 'https:') return null;
   const r = parseRecordUrl(u.href);
   if (!r) return null;
-  const q = new URLSearchParams({
-    sysparm_display_value: 'true',
-    sysparm_exclude_reference_link: 'true',
-    sysparm_fields: linkFields(r.table).join(','),
-  });
-  return { host: u.host, table: r.table, sysId: r.sysId, url: `https://${u.host}/api/now/table/${r.table}/${r.sysId}?${q}` };
+  return { host: u.host, table: r.table, sysId: r.sysId, url: xmlExportUrl(u.host, r.table, `sys_id=${r.sysId}`) };
 }
 
-/** Second, optional link: the computers assigned to the employee. */
-export function buildDevicesLink(host: string, userName: string): string {
-  const q = new URLSearchParams({
-    sysparm_query: `assigned_to.user_name=${userName}^ORDERBYDESCsys_updated_on`,
-    sysparm_fields: 'name,serial_number,asset_tag,model_id,sys_class_name',
-    sysparm_display_value: 'true',
-    sysparm_limit: '20',
-  });
-  return `https://${host}/api/now/table/cmdb_ci_computer?${q}`;
+/** The employee's own record (email, user ID, phone). */
+export function buildUserLink(host: string, userSysId: string): string {
+  return xmlExportUrl(host, 'sys_user', `sys_id=${userSysId}`);
+}
+
+/** The computers assigned to the employee. */
+export function buildDevicesLink(host: string, userSysId: string): string {
+  return xmlExportUrl(host, 'cmdb_ci_computer', `assigned_to=${userSysId}^ORDERBYDESCsys_updated_on`);
 }
 
 type Flat = Record<string, string>;
@@ -104,33 +96,63 @@ function flattenJson(v: unknown): Flat[] {
     });
 }
 
-function flattenXml(text: string): Flat[] {
+function flattenXml(input: string): Flat[] {
+  // Text copied from the browser's XML viewer starts with an explanation line.
+  const text = input.slice(input.indexOf('<'));
   const doc = new DOMParser().parseFromString(text, 'application/xml');
   if (doc.querySelector('parsererror')) return [];
+  const root = doc.documentElement;
   let records = Array.from(doc.getElementsByTagName('result'));
-  // Table API: <response><result>…</result></response>; list: <response><result>…</result><result>…</result>
-  if (!records.length) records = Array.from(doc.documentElement.children);
-  return records.map((r) => {
-    const out: Flat = {};
-    for (const c of Array.from(r.children)) out[c.tagName] = (c.getAttribute('display_value') ?? c.textContent ?? '').trim();
-    return out;
-  });
+  if (!records.length) records = /^(unload|xml|records|response)$/i.test(root.tagName) ? Array.from(root.children) : [root];
+  return records
+    .filter((r) => r.children.length > 0 && r.tagName !== 'sys_ui_message')
+    .map((r) => {
+      const out: Flat = { '@table': r.tagName === 'result' ? '' : r.tagName };
+      for (const c of Array.from(r.children)) {
+        const raw = (c.textContent ?? '').trim();
+        out[c.tagName] = (c.getAttribute('display_value') ?? raw).trim();
+        out[`${c.tagName}@value`] = raw;
+      }
+      return out;
+    });
 }
 
-const looksLikeComputerList = (rows: Flat[]) => rows.length > 0 && rows.every((r) => 'name' in r && ('serial_number' in r || 'asset_tag' in r) && !('number' in r) && !('user_name' in r));
+/** The XML export stores choice fields as numbers; translate the standard ones. */
+const CHOICES: Record<string, Record<string, string>> = {
+  state: { '1': 'New', '2': 'In Progress', '3': 'On Hold', '6': 'Resolved', '7': 'Closed', '8': 'Canceled', '-5': 'Pending' },
+  priority: { '1': '1 - Critical', '2': '2 - High', '3': '3 - Moderate', '4': '4 - Low', '5': '5 - Planning' },
+  impact: { '1': '1 - High', '2': '2 - Medium', '3': '3 - Low' },
+  urgency: { '1': '1 - High', '2': '2 - Medium', '3': '3 - Low' },
+};
+const choice = (field: string, v: string) => (/^-?\d+$/.test(v) && CHOICES[field]?.[v]) || v;
+
+const looksLikeComputerList = (rows: Flat[]) =>
+  rows.length > 0 && rows.every((r) => /^cmdb_ci_(computer|pc_hardware)/.test(r['@table'] || '') || ('name' in r && ('serial_number' in r || 'asset_tag' in r) && !('number' in r) && !('user_name' in r)));
 
 function fromRecord(rec: Flat): PastedData {
   const g = (k: string) => (rec[k] || '').trim();
   const fields: Partial<Record<FieldKey, string>> = {};
   const set = (k: FieldKey, v: string) => v && !fields[k] && (fields[k] = v);
-  const isUser = 'user_name' in rec && !('number' in rec);
+  const isUser = rec['@table'] === 'sys_user' || ('user_name' in rec && !('number' in rec));
   let user: PastedUser | null = null;
+  let userSysId = '';
   if (isUser) {
     user = { name: g('name'), firstName: g('first_name'), userName: g('user_name'), employeeNumber: g('employee_number'), email: g('email'), phone: g('mobile_phone') || g('phone') };
+    userSysId = g('sys_id@value') || g('sys_id');
   } else {
+    // XML export: references carry the name as display_value and the sys_id as value.
+    for (const f of USER_REFS) {
+      const id = g(`${f}@value`);
+      if (SYS_ID.test(id) && g(f) && g(f) !== id) {
+        userSysId = id;
+        if (!user) user = { name: g(f), firstName: '', userName: '', employeeNumber: '', email: '', phone: '' };
+        break;
+      }
+    }
+    if (!userSysId && SYS_ID.test(g('assigned_to@value')) && (g('serial_number') || g('asset_tag'))) userSysId = g('assigned_to@value');
     for (const p of USER_PREFIXES) {
       if (p === 'assigned_to' && !g('serial_number') && !g('asset_tag')) continue; // only for asset records
-      if (g(`${p}.name`) || g(`${p}.user_name`)) {
+      if (!user && (g(`${p}.name`) || g(`${p}.user_name`))) {
         user = {
           name: g(`${p}.name`) || g(p),
           firstName: g(`${p}.first_name`),
@@ -145,10 +167,10 @@ function fromRecord(rec: Flat): PastedData {
     set('number', g('number'));
     set('short_description', g('short_description'));
     set('description', g('description'));
-    set('state', g('state'));
-    set('priority', g('priority'));
-    set('impact', g('impact'));
-    set('urgency', g('urgency'));
+    set('state', choice('state', g('state')));
+    set('priority', choice('priority', g('priority')));
+    set('impact', choice('impact', g('impact')));
+    set('urgency', choice('urgency', g('urgency')));
     set('assignment_group', g('assignment_group'));
     if (!g('serial_number')) set('assigned_to', g('assigned_to'));
     set('caller', g('caller_id') || g('requested_for') || g('opened_for'));
@@ -164,7 +186,7 @@ function fromRecord(rec: Flat): PastedData {
   let currentDevice = '';
   if (g('cmdb_ci.name') && /computer|laptop|notebook|pc/i.test(`${g('cmdb_ci.sys_class_name')} ${g('cmdb_ci.name')}`)) currentDevice = g('cmdb_ci.name');
   if (!currentDevice && g('serial_number') && g('name')) currentDevice = g('name'); // asset / CI record
-  return { kind: 'json', table: null, fields, user, devices: [], currentDevice, description: [g('short_description'), g('cat_item')].filter(Boolean).join(' · ') };
+  return { kind: 'json', table: rec['@table'] || null, fields, user, devices: [], currentDevice, description: [g('short_description'), g('cat_item')].filter(Boolean).join(' · '), userSysId };
 }
 
 const LABEL_MAP: [RegExp, FieldKey | 'employeeId'][] = [
@@ -221,7 +243,7 @@ function fromText(text: string): PastedData {
   if (fields.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) delete fields.email;
   const name = fields.affected_user || '';
   const user: PastedUser | null = name || fields.email || employeeId ? { name, firstName: name.split(' ')[0] || '', userName: employeeId, employeeNumber: '', email: fields.email || '', phone: fields.phone || '' } : null;
-  return { kind: 'text', table: null, fields, user, devices: [], currentDevice: '', description: fields.short_description || '' };
+  return { kind: 'text', table: null, fields, user, devices: [], currentDevice: '', description: fields.short_description || '', userSysId: '' };
 }
 
 /** Parses whatever the technician pasted. */
@@ -237,14 +259,14 @@ export function parsePasted(text: string): PastedData | null {
     } catch {
       /* not JSON */
     }
-  } else if (t.startsWith('<')) {
+  } else if (t.startsWith('<') || /^This XML file/i.test(t) || /<(unload|xml|response)[\s>]/.test(t)) {
     rows = flattenXml(t);
     kind = 'xml';
   }
   if (rows.length) {
     if (looksLikeComputerList(rows)) {
       return {
-        kind, table: 'cmdb_ci_computer', fields: {}, user: null, currentDevice: '', description: '',
+        kind, table: 'cmdb_ci_computer', fields: {}, user: null, currentDevice: '', description: '', userSysId: '',
         devices: rows.map((r) => ({ name: r.name || '', model: r.model_id || '', serial: r.serial_number || '', assetTag: r.asset_tag || '', className: r.sys_class_name || 'Computer', computer: true })),
       };
     }
@@ -252,4 +274,15 @@ export function parsePasted(text: string): PastedData | null {
   }
   const p = fromText(t);
   return Object.keys(p.fields).length || p.user ? p : null;
+}
+
+/** Combines a ticket paste with the employee record pasted afterwards. */
+export function mergeUser(ticket: PastedData, userRec: PastedData): PastedData {
+  const u = userRec.user;
+  if (!u) return ticket;
+  const fields = { ...ticket.fields };
+  if (u.name) fields.affected_user = u.name;
+  if (u.email) fields.email = u.email;
+  if (u.phone) fields.phone = u.phone;
+  return { ...ticket, user: { ...(ticket.user || u), ...u }, fields, userSysId: userRec.userSysId || ticket.userSysId };
 }

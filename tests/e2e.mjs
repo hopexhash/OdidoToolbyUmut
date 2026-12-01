@@ -73,6 +73,20 @@ async function newPage() {
   await ctx.route(`${SN}/**`, async (route) => {
     const url = new URL(route.request().url());
     const p = url.pathname;
+    if (p.endsWith('_list.do') && url.search.startsWith('?XML')) {
+      const q = url.searchParams.get('sysparm_query') || '';
+      const unload = (body) => route.fulfill({ status: 200, headers: { 'Content-Type': 'text/xml', 'Content-Disposition': `attachment; filename="${p.slice(1).replace('_list.do', '')}.xml"` }, body: `<?xml version="1.0" encoding="UTF-8"?><unload unload_date="2026-12-01 15:00:00">${body}</unload>` });
+      if (p === '/sc_req_item_list.do' && q.includes(RITM_ID))
+        return unload(`<sc_req_item action="INSERT_OR_UPDATE"><number>RITM0012345</number><requested_for display_value="Chloe Behr">${CHLOE_ID}</requested_for><short_description>Leaver – return laptop and accessories</short_description><state>1</state><priority>4</priority><sys_id>${RITM_ID}</sys_id></sc_req_item>`);
+      if (p === '/sys_user_list.do' && q.includes(CHLOE_ID))
+        return unload(`<sys_user action="INSERT_OR_UPDATE"><name>Chloe Behr</name><first_name>Chloe</first_name><user_name>ID080474</user_name><employee_number/><email>chloe.behr@odido.nl</email><mobile_phone/><sys_id>${CHLOE_ID}</sys_id></sys_user>`);
+      if (p === '/cmdb_ci_computer_list.do' && q.includes(CHLOE_ID))
+        return unload(`<cmdb_ci_computer action="INSERT_OR_UPDATE"><name>OLTfg1rj64</name><serial_number>5CG3211XYZ</serial_number><asset_tag>P000874</asset_tag><model_id display_value="HP EliteBook 840 G10">0a1b</model_id><sys_id>c0ffee00c0ffee00c0ffee00c0ffee00</sys_id></cmdb_ci_computer>`);
+      return unload('');
+    }
+    if (p.startsWith('/api/now/table/') && !route.request().headers()['x-usertoken'])
+      // Like Odido's instance: the REST API rejects plain browser tabs
+      return route.fulfill({ status: 401, contentType: 'application/xml', body: '<response><error><detail>Required to provide Auth information</detail><message>User is not authenticated</message></error><status>failure</status></response>' });
     if (p.startsWith('/api/now/table/')) {
       restCalls.push({ path: p, token: route.request().headers()['x-usertoken'] });
       const json = (result) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ result }) });
@@ -425,30 +439,42 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
   const { page, ctx } = await newPage();
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://toolkit.test' });
   const app = page.locator('#root');
+  const download = async (href) => {
+    const p2 = await ctx.newPage();
+    const [d] = await Promise.all([p2.waitForEvent('download'), p2.goto(href).catch(() => {})]);
+    const file = join(shots, d.suggestedFilename());
+    await d.saveAs(file);
+    await p2.close();
+    return file;
+  };
+  const dropFile = (file) => app.locator('input[type=file][aria-label="Choose file"]').setInputFiles(file);
+
   await page.goto(`${HOST}app.html`);
   await app.locator('text=Start with a ServiceNow ticket').waitFor({ timeout: 10000 });
   check('standalone: web version opens as a normal page', true);
   const appFont = await app.locator('text=ITSM Toolkit').first().evaluate((e) => getComputedStyle(e).fontFamily);
   check('standalone: Poppins font', appFont.includes('Poppins'), appFont);
 
-  // Step 1-3: address → data link → paste
+  // The REST API rejects a plain browser tab (as on Odido's instance)
+  const rest = await (await ctx.newPage()).goto(`${SN}/api/now/table/sys_user/${CHLOE_ID}`);
+  check('standalone: (mock) REST API rejects browser tabs like Odido', rest.status() === 401);
+
+  // Record → employee → notes
   await app.getByRole('button', { name: 'Paste from ServiceNow' }).first().click();
   await app.getByRole('textbox', { name: 'ServiceNow address' }).fill(`${SN}/now/nav/ui/classic/params/target/sc_req_item.do%3Fsys_id%3D${RITM_ID}`);
-  const href = await app.getByRole('link', { name: 'Open the data page' }).getAttribute('href');
-  check('standalone: data link built from the record address', href.startsWith(`${SN}/api/now/table/sc_req_item/${RITM_ID}?`) && href.includes('requested_for.user_name'));
-  const dataPage = await ctx.newPage();
-  await dataPage.goto(href);
-  const copied = await dataPage.evaluate(() => document.body.innerText);
-  await dataPage.close();
-  await app.getByRole('textbox', { name: 'Pasted ServiceNow data' }).fill(copied);
-  await page.waitForTimeout(600);
+  const href = await app.getByRole('link', { name: 'Download from ServiceNow' }).getAttribute('href');
+  check('standalone: uses ServiceNow\'s own XML export (works with the normal login)', href === `${SN}/sc_req_item_list.do?XML&sysparm_query=sys_id%3D${RITM_ID}`, href);
+  await page.waitForTimeout(400);
   await page.screenshot({ path: join(shots, '10-standalone-paste.png') });
-  await app.getByRole('button', { name: 'Fill in', exact: true }).click();
+  await dropFile(await download(href));
+  await app.locator('text=One more step').waitFor({ timeout: 5000 });
+  check('standalone: ticket file read → asks for the employee details', true);
+  await dropFile(await download(await app.getByRole('link', { name: 'Download employee details' }).getAttribute('href')));
   await app.locator('text=Leaver – return laptop and accessories').first().waitFor({ timeout: 5000 });
   const v1 = await app.locator('input').evaluateAll((els) => els.map((e) => e.value));
-  check('standalone: ticket + user filled in from the pasted data', v1.includes('Chloe Behr') && v1.includes('chloe.behr@odido.nl'), v1.slice(0, 4).join(' | '));
+  check('standalone: ticket + employee filled in', v1.includes('Chloe Behr') && v1.includes('chloe.behr@odido.nl') && (await app.textContent()).includes('RITM0012345'), v1.slice(0, 6).join(' | '));
+  check('standalone: numeric states translated', (await app.textContent()).includes('New'));
 
-  // Notes → copy out
   await app.getByRole('button', { name: 'Contact User' }).click();
   await app.getByRole('radio', { name: /Microsoft Teams/ }).click();
   await app.getByRole('button', { name: 'Reached the user' }).click();
@@ -459,26 +485,29 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(shots, '11-standalone-notes.png') });
 
-  // Hardware form via paste + optional devices step
+  // Hardware form: record → employee → devices
   await app.getByRole('button', { name: 'Hardware Forms' }).click();
   await app.getByRole('button', { name: 'Paste from ServiceNow' }).nth(1).click();
-  await app.getByRole('textbox', { name: 'Pasted ServiceNow data' }).fill(copied);
-  await app.getByRole('button', { name: 'Fill in', exact: true }).click();
-  const devLink = await app.getByRole('link', { name: /Open the devices page/ }).getAttribute('href');
-  const devPage = await ctx.newPage();
-  await devPage.goto(devLink);
-  const devText = await devPage.evaluate(() => document.body.innerText);
-  await devPage.close();
-  await app.getByRole('textbox', { name: 'Pasted ServiceNow data' }).fill(devText);
-  await app.getByRole('button', { name: 'Fill in', exact: true }).click();
-  await page.waitForTimeout(300);
+  await app.getByRole('textbox', { name: 'ServiceNow address' }).fill(`${SN}/sc_req_item.do?sys_id=${RITM_ID}`);
+  await dropFile(await download(await app.getByRole('link', { name: 'Download from ServiceNow' }).getAttribute('href')));
+  await dropFile(await download(await app.getByRole('link', { name: 'Download employee details' }).getAttribute('href')));
+  await dropFile(await download(await app.getByRole('link', { name: 'Download devices' }).getAttribute('href')));
+  await page.waitForTimeout(400);
   const hv = async (label) => app.getByRole('textbox', { name: label, exact: true }).inputValue();
-  check('standalone: hardware form filled (name, ID, ticket, device)', (await hv('Employee name')) === 'Chloe Behr' && (await hv('Employee ID')) === 'ID080474' && (await hv('ServiceNow reference')) === 'RITM0012345' && (await hv('Current device')) === 'OLTfg1rj64');
+  check('standalone: hardware form filled (name, ID, ticket, device)', (await hv('Employee name')) === 'Chloe Behr' && (await hv('Employee ID')) === 'ID080474' && (await hv('ServiceNow reference')) === 'RITM0012345' && (await hv('Current device')) === 'OLTfg1rj64', `${await hv('Employee ID')} / ${await hv('Current device')}`);
   await app.getByRole('radio', { name: 'Leaver' }).click();
   const [dl] = await Promise.all([page.waitForEvent('download'), app.getByRole('button', { name: 'Generate PDF' }).first().click()]);
   check('standalone: hardware PDF downloaded', dl.suggestedFilename() === 'Odido_Hardware_Form_Chloe_Behr_RITM0012345.pdf');
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(shots, '12-standalone-hardware.png') });
+
+  // A user record directly, pasted as text copied from the browser's XML viewer
+  await app.getByRole('button', { name: 'Paste from ServiceNow' }).nth(1).click();
+  await app.getByRole('textbox', { name: 'Pasted ServiceNow data' }).fill(`This XML file does not appear to have any style information associated with it. The document tree is shown below.\n<unload unload_date="2026-12-01"><sys_user action="INSERT_OR_UPDATE"><name>Peter Janse</name><user_name>ID070001</user_name><email>peter.janse@odido.nl</email><sys_id>7f621998db2073003ef1e0a1ca961937</sys_id></sys_user></unload>`);
+  await app.getByRole('button', { name: 'Fill in', exact: true }).click();
+  await page.waitForTimeout(300);
+  check('standalone: user record pasted from the XML viewer', (await hv('Employee name')) === 'Peter Janse' && (await hv('Employee ID')) === 'ID070001');
+  if (await app.getByRole('button', { name: 'Skip' }).isVisible().catch(() => false)) await app.getByRole('button', { name: 'Skip' }).click();
 
   // Fallback: plain page text
   await app.getByRole('button', { name: 'Paste from ServiceNow' }).nth(1).click();

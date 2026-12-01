@@ -1,17 +1,21 @@
-import { useMemo, useState } from 'react';
-import { CheckCircle2, ClipboardPaste, ExternalLink, Info, Laptop, Link2 } from 'lucide-react';
-import { buildDataLink, buildDevicesLink, parsePasted } from '../core/paste';
+import { useMemo, useRef, useState } from 'react';
+import { CheckCircle2, ClipboardPaste, Download, FileUp, Info, Laptop, Link2, User } from 'lucide-react';
+import { buildDataLink, buildDevicesLink, buildUserLink, mergeUser, parsePasted, type PastedData } from '../core/paste';
 import { storage } from '../core/storage';
 import { useT } from '../i18n';
 import { useHw } from '../state/hwStore';
 import { useStore } from '../state/store';
-import { Button, Field, Input, Modal, Notice, TextArea } from './components/ui';
+import { Button, cx, Field, Input, Modal, Notice, TextArea } from './components/ui';
+
+type Stage = 'record' | 'user' | 'devices';
 
 /**
- * Standalone mode: brings ServiceNow data into the toolkit by copy & paste.
- * 1. Paste the record's address → the toolkit builds a ServiceNow data link.
- * 2. Open it (own login, own permissions), Ctrl+A, Ctrl+C.
- * 3. Paste it here. Plain page text also works as a fallback.
+ * Standalone mode: brings ServiceNow data into the toolkit without bookmarklets.
+ * Uses ServiceNow's built-in XML export with the technician's normal login:
+ *   record  → the ticket or user (from its address)
+ *   user    → the employee's details (email, ID) when a ticket was imported
+ *   devices → the employee's computers (Hardware Forms, optional)
+ * The downloaded file is dropped in, or its text pasted.
  */
 export function PasteDialog() {
   const t = useT();
@@ -20,15 +24,62 @@ export function PasteDialog() {
   const [url, setUrl] = useState('');
   const [text, setText] = useState('');
   const [error, setError] = useState('');
-  const [userName, setUserName] = useState('');
+  const [stage, setStage] = useState<Stage>('record');
+  const [ticket, setTicket] = useState<PastedData | null>(null);
+  const [dragOver, setDragOver] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
   const link = useMemo(() => buildDataLink(url), [url]);
   const host = link?.host || storage.get<string>('paste.host', '');
-  const devicesLink = host && userName ? buildDevicesLink(host, userName) : '';
 
-  const close = () => {
-    setPasteOpen(false);
+  const stepLink =
+    stage === 'record' ? link?.url : stage === 'user' && ticket?.userSysId && host ? buildUserLink(host, ticket.userSysId) : stage === 'devices' && ticket?.userSysId && host ? buildDevicesLink(host, ticket.userSysId) : '';
+
+  const reset = () => {
     setText('');
     setError('');
+    setStage('record');
+    setTicket(null);
+  };
+  const close = () => {
+    setPasteOpen(false);
+    reset();
+  };
+
+  const apply = (input = text) => {
+    const p = parsePasted(input);
+    if (!p) {
+      setError(t('No ServiceNow information was found. Use the downloaded file or copy the whole page (Ctrl+A, Ctrl+C).'));
+      return;
+    }
+    setError('');
+    setText('');
+    if (link) storage.set('paste.host', link.host);
+
+    // Devices
+    if (p.devices.length && !p.user && !Object.keys(p.fields).length) {
+      importFromPaste(p);
+      toast('success', 'Devices added', t('{n} device(s) found.', { n: p.devices.length }));
+      close();
+      return;
+    }
+    // Employee record after a ticket → merge
+    const data = stage === 'user' && ticket ? mergeUser(ticket, p) : p;
+    loadPasted(data);
+    importFromPaste(data);
+    setTicket(data);
+    toast('success', 'Filled in from ServiceNow', data.fields.number || data.user?.name || '');
+
+    const needUser = stage === 'record' && data.userSysId && host && !data.user?.email && !data.user?.userName;
+    if (needUser) return setStage('user');
+    if (tab === 'hardware' && data.userSysId && host && stage !== 'devices') return setStage('devices');
+    close();
+  };
+
+  const readFile = async (f: File) => {
+    if (f.size > 2_000_000) return setError(t('This file is too large.'));
+    const content = await f.text();
+    setText(content);
+    apply(content);
   };
 
   const fromClipboard = async () => {
@@ -39,29 +90,12 @@ export function PasteDialog() {
     }
   };
 
-  const apply = () => {
-    const p = parsePasted(text);
-    if (!p) {
-      setError(t('No ServiceNow information was found in the pasted text. Check that you copied the whole page (Ctrl+A, Ctrl+C).'));
-      return;
-    }
-    setError('');
-    if (link) storage.set('paste.host', link.host);
-    importFromPaste(p);
-    if (p.devices.length && !p.user) {
-      toast('success', 'Devices added', t('{n} device(s) found.', { n: p.devices.length }));
-      close();
-      return;
-    }
-    loadPasted(p);
-    toast('success', 'Filled in from ServiceNow', p.fields.number || p.user?.name || '');
-    setText('');
-    if (tab === 'hardware' && p.user?.userName && (link || host) && p.kind !== 'text') {
-      setUserName(p.user.userName);
-      return; // offer the optional devices step
-    }
-    close();
+  const stageInfo: Record<Stage, { title: string; button: string; icon: JSX.Element }> = {
+    record: { title: 'Download the record from ServiceNow', button: 'Download from ServiceNow', icon: <Download size={15} /> },
+    user: { title: 'Now get the employee’s details', button: 'Download employee details', icon: <User size={15} /> },
+    devices: { title: 'Optional: get the employee’s devices', button: 'Download devices', icon: <Laptop size={15} /> },
   };
+  const info = stageInfo[stage];
 
   return (
     <Modal
@@ -69,30 +103,18 @@ export function PasteDialog() {
       wide
       onClose={close}
       title={t('Paste from ServiceNow')}
-      description={t('Bring a ticket or user from ServiceNow into the toolkit in three steps.')}
+      description={t('Bring a ticket or user from ServiceNow into the toolkit — with your own ServiceNow login.')}
       footer={
         <>
-          <Button onClick={close}>{userName ? t('Done') : t('Cancel')}</Button>
-          <Button variant="primary" icon={<CheckCircle2 size={16} />} disabled={!text.trim()} onClick={apply}>
+          <Button onClick={close}>{stage === 'record' ? t('Cancel') : stage === 'devices' ? t('Skip') : t('Done')}</Button>
+          <Button variant="primary" icon={<CheckCircle2 size={16} />} disabled={!text.trim()} onClick={() => apply()}>
             {t('Fill in')}
           </Button>
         </>
       }
     >
       <div className="space-y-6">
-        {userName && devicesLink ? (
-          <Notice tone="green" icon={<CheckCircle2 size={16} />} title={t('Filled in. Want the employee’s devices too? (optional)')}>
-            <ol className="mt-1 list-decimal space-y-1 pl-4">
-              <li>
-                <a href={devicesLink} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold underline">
-                  <Laptop size={13} /> {t('Open the devices page')} <ExternalLink size={12} />
-                </a>
-              </li>
-              <li>{t('Press Ctrl+A and then Ctrl+C on that page.')}</li>
-              <li>{t('Paste it below and click Fill in.')}</li>
-            </ol>
-          </Notice>
-        ) : (
+        {stage === 'record' && (
           <section>
             <div className="mb-2 flex items-center gap-2 text-[14px] font-semibold">
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-[12px] text-white">1</span>
@@ -101,27 +123,33 @@ export function PasteDialog() {
             <Field label={t('ServiceNow address')} help={t('Click the address bar in your ServiceNow tab, press Ctrl+C and paste it here.')}>
               <div className="relative">
                 <Link2 size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
-                <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://odido.service-now.com/…" className="!pl-9" aria-label={t('ServiceNow address')} />
+                <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://servicenow.odido.nl/…" className="!pl-9" aria-label={t('ServiceNow address')} />
               </div>
             </Field>
             {url && !link && <p className="tk-help !text-amber-700">{t('This is not the address of a ServiceNow record. Open the ticket or user first, then copy the address.')}</p>}
-            {link && (
-              <div className="mt-4 rounded-xl border border-ink-200 bg-ink-25 p-4 dark:border-ink-700 dark:bg-ink-850">
-                <div className="mb-2 flex items-center gap-2 text-[14px] font-semibold">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-[12px] text-white">2</span>
-                  {t('Open the data page and copy everything')}
-                </div>
-                <a
-                  href={link.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-ink-900 px-4 text-[13.5px] font-medium text-white transition hover:bg-ink-800 dark:bg-white dark:text-ink-900"
-                >
-                  <ExternalLink size={15} /> {t('Open the data page')}
-                </a>
-                <p className="tk-help">{t('It opens in a new tab with your own ServiceNow login. Press Ctrl+A and then Ctrl+C there.')}</p>
-              </div>
-            )}
+          </section>
+        )}
+        {stage !== 'record' && (
+          <Notice tone="green" icon={<CheckCircle2 size={16} />} title={t('Filled in from {record}', { record: ticket?.fields.number || ticket?.user?.name || '' })}>
+            {stage === 'user' ? t('One more step to add the employee’s email and ID.') : t('Add the employee’s devices, or click Skip.')}
+          </Notice>
+        )}
+
+        {stepLink && (
+          <section className="rounded-xl border border-ink-200 bg-ink-25 p-4 dark:border-ink-700 dark:bg-ink-850">
+            <div className="mb-2 flex items-center gap-2 text-[14px] font-semibold">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-[12px] text-white">2</span>
+              {t(info.title)}
+            </div>
+            <a
+              href={stepLink}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-ink-900 px-4 text-[13.5px] font-medium text-white transition hover:bg-ink-800 dark:bg-white dark:text-ink-900"
+            >
+              {info.icon} {t(info.button)}
+            </a>
+            <p className="tk-help">{t('ServiceNow opens with your own login and gives you a small file. Drag that file into the box below (or open it, press Ctrl+A, Ctrl+C and paste it).')}</p>
           </section>
         )}
 
@@ -129,19 +157,44 @@ export function PasteDialog() {
           <div className="mb-2 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-[14px] font-semibold">
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-600 text-[12px] text-white">3</span>
-              {t('Paste it here')}
+              {t('Drop the file or paste the text here')}
             </div>
-            <Button size="sm" variant="secondary" icon={<ClipboardPaste size={14} />} onClick={fromClipboard}>
-              {t('Paste')}
-            </Button>
+            <div className="flex gap-2">
+              <input ref={fileRef} type="file" accept=".xml,.json,.txt,text/xml,application/json" className="hidden" aria-label={t('Choose file')} onChange={(e) => (e.target.files?.[0] && readFile(e.target.files[0]), (e.target.value = ''))} />
+              <Button size="sm" variant="secondary" icon={<FileUp size={14} />} onClick={() => fileRef.current?.click()}>
+                {t('Choose file')}
+              </Button>
+              <Button size="sm" variant="secondary" icon={<ClipboardPaste size={14} />} onClick={fromClipboard}>
+                {t('Paste')}
+              </Button>
+            </div>
           </div>
-          <TextArea rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Press Ctrl+V here')} aria-label={t('Pasted ServiceNow data')} className="font-mono !text-[12px]" />
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragOver(false);
+              const f = e.dataTransfer.files?.[0];
+              if (f) readFile(f);
+              else {
+                const d = e.dataTransfer.getData('text');
+                if (d) setText(d);
+              }
+            }}
+            className={cx('rounded-xl transition', dragOver && 'ring-2 ring-brand-500 ring-offset-2')}
+          >
+            <TextArea rows={6} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Drag the downloaded file here, or press Ctrl+V')} aria-label={t('Pasted ServiceNow data')} className="font-mono !text-[12px]" />
+          </div>
           {error && <p className="tk-help !text-rose-600">{error}</p>}
         </section>
 
-        {!userName && (
+        {stage === 'record' && (
           <Notice tone="gray" icon={<Info size={16} />}>
-            {t('No data page? You can also open the ticket in ServiceNow, select the whole page (Ctrl+A), copy it (Ctrl+C) and paste it here. Check the result — not every field can be read that way.')}
+            {t('Download does not work? Open the ticket in ServiceNow, select the whole page (Ctrl+A), copy it (Ctrl+C) and paste it here. Check the result — not every field can be read that way.')}
           </Notice>
         )}
       </div>
