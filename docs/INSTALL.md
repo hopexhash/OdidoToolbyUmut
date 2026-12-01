@@ -98,7 +98,7 @@ Categories: Hardware, Software, Network, Appointments, Pending, Escalation, Reso
 1. Open a user, incident, request item, catalog task or asset in ServiceNow.
 2. Click **Odido Hardware Form** in the favorites bar — the form opens already filled in.
 3. Check the details, choose **Joiner / Leaver / Swap Defect / Swap Upgrade**, tick the hardware.
-4. Click **Generate PDF**. The file `Odido_Hardware_Form_NAME_TICKET.pdf` is downloaded.
+4. Click **Generate PDF**. The file `FULL NAME - LAPTOP.pdf` (e.g. `Peter Janse - OLT-753X362.pdf`) is downloaded.
 
 ### Where the data comes from
 | Form field | Source (first match wins) |

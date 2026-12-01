@@ -362,7 +362,7 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
     const others = [0, 1, 2, 3].filter((j) => j !== i);
     check(`hardware: ${types[i]} PDF generated with only its box ticked`, head === '%PDF-' && content.includes(typeMark(i)) && others.every((j) => !content.includes(typeMark(j))));
     if (i === 1) {
-      check('hardware: filename Odido_Hardware_Form_NAME_TICKET.pdf', dl.suggestedFilename() === 'Odido_Hardware_Form_Chloe_Behr_RITM0012345.pdf', dl.suggestedFilename());
+      check('hardware: filename "FULL NAME - LAPTOP.pdf"', dl.suggestedFilename() === 'Chloe Behr - OLTfg1rj64.pdf', dl.suggestedFilename());
       const txt = pdfText(file);
       if (txt) {
         check('hardware: PDF contains the employee data as real text', ['Chloe Behr', 'ID080474', 'chloe.behr@odido.nl', 'RITM0012345', 'OLTfg1rj64'].every((x) => txt.includes(x)));
@@ -393,7 +393,7 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
   await tk(page).getByRole('textbox', { name: 'Employee name', exact: true }).fill('Piet de Vries');
   await tk(page).getByRole('radio', { name: 'Joiner' }).click();
   const [dl2] = await Promise.all([page.waitForEvent('download'), tk(page).getByRole('button', { name: 'Generate PDF' }).first().click()]);
-  check('hardware: manual entry works without ServiceNow data', dl2.suggestedFilename() === 'Odido_Hardware_Form_Piet_de_Vries.pdf', dl2.suggestedFilename());
+  check('hardware: manual entry works without ServiceNow data', dl2.suggestedFilename() === 'Piet de Vries.pdf', dl2.suggestedFilename());
 
   // Regular bookmark still toggles the toolkit
   await page.evaluate(bookmarklet(['dev-test.service-now.com']));
@@ -502,7 +502,7 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
   check('standalone: hardware form filled (name, ID, ticket, device)', (await hv('Employee name')) === 'Chloe Behr' && (await hv('Employee ID')) === 'ID080474' && (await hv('ServiceNow reference')) === 'RITM0012345' && (await hv('Current device')) === 'OLTfg1rj64', `${await hv('Employee ID')} / ${await hv('Current device')}`);
   await app.getByRole('radio', { name: 'Leaver' }).click();
   const [dl] = await Promise.all([page.waitForEvent('download'), app.getByRole('button', { name: 'Generate PDF' }).first().click()]);
-  check('standalone: hardware PDF downloaded', dl.suggestedFilename() === 'Odido_Hardware_Form_Chloe_Behr_RITM0012345.pdf');
+  check('standalone: hardware PDF downloaded', dl.suggestedFilename() === 'Chloe Behr - OLTfg1rj64.pdf', dl.suggestedFilename());
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(shots, '12-standalone-hardware.png') });
 

@@ -7,9 +7,11 @@ describe('hardware form model', () => {
   it('formats the date like the original form', () => {
     expect(longDate('2026-12-01')).toBe('Tuesday, December 1, 2026');
   });
-  it('builds a safe filename', () => {
-    expect(pdfFileName({ name: 'Chloë de Behr', reference: 'RITM0012345' })).toBe('Odido_Hardware_Form_Chloe_de_Behr_RITM0012345.pdf');
-    expect(pdfFileName({ name: 'Jan', reference: '' })).toBe('Odido_Hardware_Form_Jan.pdf');
+  it('names the file "FULL NAME - LAPTOP.pdf"', () => {
+    expect(pdfFileName({ name: 'Peter Janse', currentDevice: 'OLT-753X362', newDevice: '' })).toBe('Peter Janse - OLT-753X362.pdf');
+    expect(pdfFileName({ name: 'Jan', currentDevice: '', newDevice: 'OLT-NEW1' })).toBe('Jan - OLT-NEW1.pdf');
+    expect(pdfFileName({ name: 'Jan', currentDevice: '', newDevice: '' })).toBe('Jan.pdf');
+    expect(pdfFileName({ name: 'A/B: C', currentDevice: 'OLT?1', newDevice: '' })).toBe('A B C - OLT 1.pdf');
   });
   it('suggests a type but never forces one', () => {
     expect(suggestType('Leaver - return laptop')).toBe('leaver');

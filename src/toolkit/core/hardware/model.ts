@@ -134,15 +134,19 @@ export function longDate(iso: string): string {
   return `${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
 }
 
-/** Odido_Hardware_Form_EMPLOYEE_NAME_TICKETNUMBER.pdf */
-export function pdfFileName(f: Pick<HwForm, 'name' | 'reference'>): string {
+/**
+ * "FULL NAME - LAPTOP.pdf", e.g. "Peter Janse - OLT-753X362.pdf".
+ * Uses the current device; for a joiner without a current device, the new device.
+ */
+export function pdfFileName(f: Pick<HwForm, 'name' | 'currentDevice' | 'newDevice'>): string {
   const clean = (s: string) =>
     s
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .replace(/[^A-Za-z0-9]+/g, '_')
-      .replace(/^_+|_+$/g, '');
-  return ['Odido_Hardware_Form', clean(f.name), clean(f.reference)].filter(Boolean).join('_') + '.pdf';
+      .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const name = clean(f.name) || 'Hardware form';
+  const device = clean(f.currentDevice || f.newDevice || '');
+  return `${device ? `${name} - ${device}` : name}.pdf`;
 }
 
 export interface Validation {
