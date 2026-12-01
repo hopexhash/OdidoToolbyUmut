@@ -142,7 +142,7 @@ export function FloatingWindow({ children, minimizedView, closing, fill }: { chi
 
   if (st.minimized) {
     return (
-      <div className={cx('fixed', closing ? 'animate-tk-out' : 'animate-tk-pop')} style={{ left: Math.max(8, st.geom.x + st.geom.w - 340), top: st.geom.y }}>
+      <div className={cx('fixed', closing ? 'animate-tk-out' : 'animate-tk-pop')} style={{ left: Math.max(8, st.geom.x + st.geom.w - 380), top: st.geom.y }}>
         {minimizedView(controls)}
       </div>
     );

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle, BookmarkPlus, Check, ChevronDown, ClipboardCopy, FileText, Lock, MousePointerClick, ScanSearch, ShieldCheck } from 'lucide-react';
 import { buildBookmarklet, DEFAULT_DOMAINS, normalizeDomains } from '../shared/bookmarklet';
+import { OdidoLogo } from '../shared/OdidoLogo';
 
 type Lang = 'en' | 'nl';
 interface VersionInfo {
@@ -176,11 +177,8 @@ export function InstallPage() {
     <div className="min-h-screen font-sans text-ink-900">
       <header className="sticky top-0 z-10 border-b border-ink-200/70 bg-ink-50/80 backdrop-blur">
         <div className="mx-auto flex max-w-4xl items-center gap-3 px-5 py-4">
-          <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-ink-900 text-white">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
-            </svg>
-          </span>
+          <OdidoLogo height={26} />
+          <span className="h-8 w-px bg-ink-200" />
           <div className="leading-tight">
             <div className="text-[15px] font-semibold">ITSM Toolkit</div>
             <div className="text-[12px] text-ink-500">{L.tagline}</div>

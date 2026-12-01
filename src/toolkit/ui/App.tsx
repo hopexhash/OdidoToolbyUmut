@@ -8,7 +8,9 @@ import { useT } from '../i18n';
 import { hostAllowed } from '../core/settings';
 import { quickSignature } from '../core/sn/context';
 import { useDerived, useStore, type TabId } from '../state/store';
-import { Badge, Button, cx, IconButton, Logo, ProgressRing, Tooltip } from './components/ui';
+import { Badge, Button, cx, IconButton, ProgressRing, Tooltip } from './components/ui';
+import { OdidoLogo } from '../../shared/OdidoLogo';
+import { useHw } from '../state/hwStore';
 import { FloatingWindow, type WindowControls } from './FloatingWindow';
 import { OutputPanel } from './OutputPanel';
 import { AuthorizeScreen } from './AuthorizeScreen';
@@ -129,6 +131,22 @@ export function App() {
   );
 }
 
+/** Odido logo (or the official logo uploaded in Hardware Forms → Form settings) + product name. */
+function Brand({ compact = false }: { compact?: boolean }) {
+  const t = useT();
+  const custom = useHw((s) => s.prefs.logo);
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      {custom ? <img src={custom} alt="Odido" className="h-7 w-auto max-w-[110px] object-contain" /> : <OdidoLogo height={compact ? 20 : 24} />}
+      <span className="h-7 w-px shrink-0 bg-ink-200 dark:bg-ink-700" />
+      <div className="flex min-w-0 flex-col leading-tight">
+        <span className="whitespace-nowrap text-[15px] font-semibold tracking-[-0.01em]">ITSM Toolkit</span>
+        {!compact && <span className="text-[11.5px] text-ink-400">{t('Version')} {VERSION}</span>}
+      </div>
+    </div>
+  );
+}
+
 function MiniBar({ controls }: { controls: WindowControls }) {
   const t = useT();
   const snap = useStore((s) => s.snapshot);
@@ -136,12 +154,11 @@ function MiniBar({ controls }: { controls: WindowControls }) {
   return (
     <div
       {...controls.dragHandleProps}
-      className="flex w-[340px] cursor-grab items-center gap-3 rounded-2xl border border-ink-200/80 bg-white/95 py-2.5 pl-3 pr-2 shadow-window backdrop-blur active:cursor-grabbing dark:border-ink-700 dark:bg-ink-900/95"
+      className="flex w-[380px] cursor-grab items-center gap-3 rounded-2xl border border-ink-200/80 bg-white/95 py-2.5 pl-3 pr-2 shadow-window backdrop-blur active:cursor-grabbing dark:border-ink-700 dark:bg-ink-900/95"
     >
-      <Logo size={30} />
       <div className="min-w-0 flex-1">
-        <div className="text-[13.5px] font-semibold">ITSM Toolkit</div>
-        <div className="truncate text-[12px] text-ink-500">{snap?.fields.number?.display || t('No ticket detected')}</div>
+        <Brand compact />
+        <div className="mt-0.5 truncate pl-[86px] text-[12px] text-ink-500">{snap?.fields.number?.display || t('No ticket detected')}</div>
       </div>
       <ProgressRing pct={completion.pct} />
       <IconButton label={t('Restore window')} onClick={controls.toggleMin} tipSide="top">
@@ -165,11 +182,7 @@ function Header({ controls, authorized }: { controls: WindowControls; authorized
       {...controls.dragHandleProps}
       className="flex h-[60px] shrink-0 cursor-grab select-none items-center gap-3 border-b border-ink-200/70 bg-white px-4 active:cursor-grabbing dark:border-ink-800 dark:bg-ink-900"
     >
-      <Logo />
-      <div className="flex min-w-0 flex-col leading-tight">
-        <span className="whitespace-nowrap text-[15px] font-semibold tracking-[-0.01em]">ITSM Toolkit</span>
-        <span className="text-[11.5px] text-ink-400">{t('Version')} {VERSION}</span>
-      </div>
+      <Brand />
       {authorized && (
         <div className="ml-3 hidden min-w-0 items-center gap-2 sm:flex">
           {number ? (
