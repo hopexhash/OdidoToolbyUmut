@@ -12,6 +12,11 @@ const dist = join(here, '..', 'dist');
 const shots = join(here, 'screenshots', 'theme');
 mkdirSync(shots, { recursive: true });
 const HOST = 'https://toolkit.test/itsm/';
+const LANG = process.env.TK_LANG === 'en' ? 'en' : 'nl';
+const L = {
+  nl: { paste: 'Plakken uit ServiceNow', pasted: 'Geplakte ServiceNow-gegevens', fill: 'Invullen', skip: 'Overslaan', more: 'Meer', dark: 'Donker', sections: ['Ticket', 'Contact opnemen', 'Ticket bijwerken', 'Sjablonen', 'AI-assistent', 'Hardwareformulieren', 'Instellingen'], moreSections: ['Sjablonen', 'AI-assistent', 'Instellingen'] },
+  en: { paste: 'Paste from ServiceNow', pasted: 'Pasted ServiceNow data', fill: 'Fill in', skip: 'Skip', more: 'More', dark: 'Dark', sections: ['Ticket', 'Contact User', 'Update Ticket', 'Templates', 'AI Assistant', 'Hardware Forms', 'Settings'], moreSections: ['Templates', 'AI Assistant', 'Settings'] },
+}[LANG];
 const problems = [];
 const results = [];
 const check = (name, ok, info = '') => {
@@ -21,11 +26,11 @@ const check = (name, ok, info = '') => {
 };
 
 const PASTE = 'Requested Item\nNumber\nRITM0012345\nRequested for\nPeter Janse\nE-mail\npeter.janse@odido.nl\nShort description\nLaptop scherm defect\nState\nIn Progress';
-const SECTIONS_NL = ['Ticket', 'Contact opnemen', 'Ticket bijwerken', 'Sjablonen', 'AI-assistent', 'Hardwareformulieren', 'Instellingen'];
+const SECTIONS_NL = L.sections;
 
 const browser = await chromium.launch();
 async function open(w, h, scheme = 'light') {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, locale: 'nl-NL', hasTouch: w < 768 });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, locale: LANG === 'nl' ? 'nl-NL' : 'en-GB', hasTouch: w < 768 });
   await ctx.route('https://toolkit.test/**', (r) => {
     const p = new URL(r.request().url()).pathname.replace('/itsm/', '');
     const ty = { html: 'text/html', css: 'text/css', js: 'text/javascript', woff2: 'font/woff2', woff: 'font/woff' };
@@ -39,7 +44,7 @@ async function open(w, h, scheme = 'light') {
   page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
   return { ctx, page };
 }
-const setTheme = (page, theme) => page.evaluate((t) => localStorage.setItem('itsmtk.v1.settings', JSON.stringify({ uiLanguage: 'nl', theme: t })), theme);
+const setTheme = (page, theme) => page.evaluate(([t, l]) => localStorage.setItem('itsmtk.v1.settings', JSON.stringify({ uiLanguage: l, theme: t })), [theme, LANG]);
 const bg = (page, sel) => page.evaluate((s) => getComputedStyle(document.querySelector(s)).backgroundColor, sel);
 
 // Text contrast: every visible text node against the first opaque background behind it
@@ -83,26 +88,26 @@ for (const [theme, w, h] of [['light', 375, 812], ['dark', 375, 812], ['light', 
   await setTheme(page, theme);
   await page.reload();
   const app = page.locator('#root');
-  await app.getByRole('button', { name: 'Plakken uit ServiceNow' }).first().click();
-  await app.getByRole('textbox', { name: 'Geplakte ServiceNow-gegevens' }).fill(PASTE);
-  await app.getByRole('button', { name: 'Invullen', exact: true }).click();
+  await app.getByRole('button', { name: L.paste }).first().click();
+  await app.getByRole('textbox', { name: L.pasted }).fill(PASTE);
+  await app.getByRole('button', { name: L.fill, exact: true }).click();
   await page.waitForTimeout(300);
-  if (await app.getByRole('button', { name: 'Overslaan' }).isVisible().catch(() => false)) await app.getByRole('button', { name: 'Overslaan' }).click();
+  if (await app.getByRole('button', { name: L.skip }).isVisible().catch(() => false)) await app.getByRole('button', { name: L.skip }).click();
   await page.evaluate(() => document.querySelectorAll('[role="status"],[role="alert"]').forEach(() => {}));
   for (const label of SECTIONS_NL) {
-    if (w < 768 && ['Sjablonen', 'AI-assistent', 'Instellingen'].includes(label)) {
-      await app.getByRole('button', { name: 'Meer', exact: true }).click();
+    if (w < 768 && L.moreSections.includes(label)) {
+      await app.getByRole('button', { name: L.more, exact: true }).click();
       await app.getByRole('button', { name: label, exact: true }).click();
     } else await app.getByRole('button', { name: label, exact: true }).click();
     await page.waitForTimeout(5200 * 0 + 350);
     const issues = await contrastIssues(page);
     check(`${theme} ${w}px ${label}: text contrast`, issues.length === 0, issues.join(', '));
-    await page.screenshot({ path: join(shots, `${theme}-${w}-${label.replace(/\W+/g, '-')}.png`) });
+    await page.screenshot({ path: join(shots, `${LANG}-${theme}-${w}-${label.replace(/\W+/g, '-')}.png`) });
   }
   if (w < 768) {
-    await app.getByRole('button', { name: 'Meer', exact: true }).click();
+    await app.getByRole('button', { name: L.more, exact: true }).click();
     await page.waitForTimeout(300);
-    await page.screenshot({ path: join(shots, `${theme}-${w}-meer.png`) });
+    await page.screenshot({ path: join(shots, `${LANG}-${theme}-${w}-more.png`) });
   }
   const main = await bg(page, 'main');
   check(`${theme} ${w}px: background colour`, main === (theme === 'dark' ? 'rgb(21, 21, 21)' : 'rgb(246, 246, 245)'), main);

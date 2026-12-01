@@ -13,6 +13,13 @@ const dist = join(here, '..', 'dist');
 const shots = join(here, 'screenshots', 'responsive');
 mkdirSync(shots, { recursive: true });
 const HOST = 'https://toolkit.test/itsm/';
+const LANG = process.env.TK_LANG === 'en' ? 'en' : 'nl';
+const L = {
+  nl: { paste: 'Plakken uit ServiceNow', pasted: 'Geplakte ServiceNow-gegevens', fill: 'Invullen', skip: 'Overslaan', load: 'Laptoplijst laden', more: 'Meer', cancel: 'Annuleren', pdf: 'PDF maken',
+        sections: { Ticket: 'Ticket', 'Contact User': 'Contact opnemen', 'Update Ticket': 'Ticket bijwerken', Templates: 'Sjablonen', 'AI Assistant': 'AI-assistent', 'Hardware Forms': 'Hardwareformulieren', Settings: 'Instellingen' } },
+  en: { paste: 'Paste from ServiceNow', pasted: 'Pasted ServiceNow data', fill: 'Fill in', skip: 'Skip', load: 'Load laptop list', more: 'More', cancel: 'Cancel', pdf: 'Generate PDF',
+        sections: { Ticket: 'Ticket', 'Contact User': 'Contact User', 'Update Ticket': 'Update Ticket', Templates: 'Templates', 'AI Assistant': 'AI Assistant', 'Hardware Forms': 'Hardware Forms', Settings: 'Settings' } },
+}[LANG];
 
 const SIZES = [
   ['android-360', 360, 780, true],
@@ -70,7 +77,7 @@ async function overflowReport(page) {
 }
 
 for (const [name, w, h, touch] of SIZES) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: touch, locale: 'nl-NL' });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: touch, locale: LANG === 'nl' ? 'nl-NL' : 'en-GB' });
   await ctx.route('https://toolkit.test/**', async (route) => {
     const p = new URL(route.request().url()).pathname.replace('/itsm/', '');
     const types = { html: 'text/html', css: 'text/css', js: 'text/javascript', woff2: 'font/woff2', woff: 'font/woff', json: 'application/json' };
@@ -83,53 +90,53 @@ for (const [name, w, h, touch] of SIZES) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => problems.push(`${name}: page error ${e.message}`));
   await page.goto(`${HOST}app.html`);
-  await page.evaluate(() => localStorage.setItem('itsmtk.v1.settings', JSON.stringify({ uiLanguage: 'nl', technicianName: 'Umut Bagdatli' })));
+  await page.evaluate((l) => localStorage.setItem('itsmtk.v1.settings', JSON.stringify({ uiLanguage: l, technicianName: 'Umut Bagdatli' })), LANG);
   await page.reload();
   const app = page.locator('#root');
   const mobile = w < 768;
   const t = (en, nl) => (nl ? new RegExp(`^(${en}|${nl})$`) : en);
-  const NL = { Ticket: 'Ticket', 'Contact User': 'Contact opnemen', 'Update Ticket': 'Ticket bijwerken', Templates: 'Sjablonen', 'AI Assistant': 'AI-assistent', 'Hardware Forms': 'Hardwareformulieren', Settings: 'Instellingen' };
+  const NL = L.sections;
   const go = async (label) => {
     if (mobile && ['Templates', 'AI Assistant', 'Settings'].includes(label)) {
-      await app.getByRole('button', { name: 'Meer', exact: true }).click();
+      await app.getByRole('button', { name: L.more, exact: true }).click();
       await app.getByRole('button', { name: NL[label], exact: true }).click();
     } else await app.getByRole('button', { name: NL[label], exact: true }).click();
     await page.waitForTimeout(350);
   };
 
   // data: paste a ticket, load the laptop list
-  await app.getByRole('button', { name: 'Plakken uit ServiceNow' }).first().click();
-  await app.getByRole('textbox', { name: 'Geplakte ServiceNow-gegevens' }).fill(PASTE);
-  await app.getByRole('button', { name: 'Invullen', exact: true }).click();
+  await app.getByRole('button', { name: L.paste }).first().click();
+  await app.getByRole('textbox', { name: L.pasted }).fill(PASTE);
+  await app.getByRole('button', { name: L.fill, exact: true }).click();
   await page.waitForTimeout(300);
-  if (await app.getByRole('button', { name: 'Overslaan' }).isVisible().catch(() => false)) await app.getByRole('button', { name: 'Overslaan' }).click();
+  if (await app.getByRole('button', { name: L.skip }).isVisible().catch(() => false)) await app.getByRole('button', { name: L.skip }).click();
   await go('Hardware Forms');
-  await app.locator('input[type=file][aria-label="Laptoplijst laden"]').setInputFiles({ name: 'CMDB-Laptops.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
+  await app.locator(`input[type=file][aria-label="${L.load}"]`).setInputFiles({ name: 'CMDB-Laptops.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
   await page.waitForTimeout(300);
 
   for (const [label, id] of SECTIONS) {
     await go(label);
     const issues = await overflowReport(page);
     issues.forEach((i) => problems.push(`${name} / ${label}: ${i}`));
-    await page.screenshot({ path: join(shots, `${name}-${id}.png`), fullPage: false });
+    await page.screenshot({ path: join(shots, `${LANG}-${name}-${id}.png`), fullPage: false });
   }
   // Paste dialog + enlarged preview
   await go('Hardware Forms');
   await app.getByRole('radio', { name: /Swap Defect/ }).click();
-  await app.getByRole('button', { name: 'Plakken uit ServiceNow' }).first().click();
+  await app.getByRole('button', { name: L.paste }).first().click();
   await page.waitForTimeout(300);
   (await overflowReport(page)).forEach((i) => problems.push(`${name} / paste dialog: ${i}`));
-  await page.screenshot({ path: join(shots, `${name}-paste-dialog.png`) });
-  await app.getByRole('button', { name: 'Annuleren' }).click();
+  await page.screenshot({ path: join(shots, `${LANG}-${name}-paste-dialog.png`) });
+  await app.getByRole('button', { name: L.cancel }).click();
   await app.locator('canvas[aria-label="Preview"]').first().click();
   await page.waitForTimeout(400);
   (await overflowReport(page)).forEach((i) => problems.push(`${name} / preview: ${i}`));
-  await page.screenshot({ path: join(shots, `${name}-preview.png`) });
+  await page.screenshot({ path: join(shots, `${LANG}-${name}-preview.png`) });
   // Generate PDF still works and stays A4
-  const [dl] = await Promise.all([page.waitForEvent('download'), app.getByRole('button', { name: 'PDF maken' }).last().click()]);
+  const [dl] = await Promise.all([page.waitForEvent('download'), app.getByRole('button', { name: L.pdf }).last().click()]);
   const pdf = readFileSync(await dl.path()).toString('latin1');
   if (!pdf.includes('/MediaBox [0 0 595.28 841.89]')) problems.push(`${name}: PDF is not A4`);
-  console.log(`✓ ${name} (${w}×${h}) checked — ${dl.suggestedFilename()}`);
+  console.log(`✓ [${LANG}] ${name} (${w}×${h}) checked — ${dl.suggestedFilename()}`);
   await ctx.close();
 }
 await browser.close();

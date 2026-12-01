@@ -191,7 +191,7 @@ export function TemplatesTab() {
         </Button>
       </div>}
 
-      <NextStep to="output" label="Next: review your notes" hint="Your notes are ready on the right." />
+      <NextStep to="output" label="Next: review your notes" hint="Your notes are ready — check them before you use them." />
 
       {preview && <PreviewModal tpl={preview} onClose={() => setPreview(null)} onEdit={() => (setEditing({ ...preview }), setPreview(null))} />}
       {editing && <EditorModal tpl={editing} onClose={() => setEditing(null)} />}

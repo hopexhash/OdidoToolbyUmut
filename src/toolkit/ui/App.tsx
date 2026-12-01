@@ -18,6 +18,7 @@ import { visibility } from './visibility';
 import { isStandalone } from '../env';
 import { PasteDialog } from './PasteDialog';
 import { ThemeSwitch } from './ThemeSwitch';
+import { LanguageSwitch } from './LanguageSwitch';
 import { ClipboardPaste } from 'lucide-react';
 import { TicketTab } from './tabs/TicketTab';
 import { ContactTab } from './tabs/ContactTab';
@@ -146,7 +147,7 @@ function Brand({ compact = false, small = false }: { compact?: boolean; small?: 
   const t = useT();
   const custom = useHw((s) => s.prefs.logo);
   return (
-    <div className={cx('flex min-w-0 items-center', small ? 'gap-2' : 'gap-3')}>
+    <div className={cx('flex shrink-0 items-center', small ? 'gap-2' : 'gap-3')}>
       {custom ? (
         <img src={custom} alt="Odido" className={cx('w-auto object-contain', small ? 'h-5 max-w-[72px]' : 'h-7 max-w-[110px]')} />
       ) : (
@@ -228,6 +229,11 @@ function Header({ controls, authorized }: { controls: WindowControls; authorized
             <span className="hidden text-[12.5px] font-medium text-ink-600 md:inline dark:text-ink-300">{t('complete')}</span>
           </span>
         </Tooltip>
+      )}
+      {!narrow && (
+        <div data-nodrag className="hidden xl:block">
+          <LanguageSwitch size="sm" />
+        </div>
       )}
       {isStandalone() ? (
         <Button
@@ -346,6 +352,19 @@ function Body({ width }: { width: number }) {
           className={cx('flex shrink-0 flex-col gap-1 border-r border-ink-200/70 bg-white p-3 dark:border-ink-800 dark:bg-ink-925', labels ? 'w-[236px]' : 'w-[68px] items-center')}
           data-nodrag
         >
+          {!labels && (
+            <div className="order-last mt-2 w-11">
+              <button
+                type="button"
+                onClick={() => useStore.getState().updateSettings({ uiLanguage: lang === 'nl' ? 'en' : 'nl' })}
+                aria-label={t('Toolkit language')}
+                title={lang === 'nl' ? 'Switch to English' : 'Schakel naar Nederlands'}
+                className="flex h-9 w-11 items-center justify-center rounded-xl border border-ink-200 text-[12px] font-semibold text-ink-700 hover:bg-ink-50 dark:border-ink-800 dark:text-ink-200 dark:hover:bg-ink-850"
+              >
+                {lang === 'nl' ? 'EN' : 'NL'}
+              </button>
+            </div>
+          )}
           {NAV.map((n) => {
             const on = tab === n.id;
             const btn = (
@@ -378,6 +397,11 @@ function Body({ width }: { width: number }) {
               </span>
             );
           })}
+          {labels && (
+            <div className="order-last mt-2 xl:hidden">
+              <LanguageSwitch size="sm" />
+            </div>
+          )}
         </nav>
         <div className={cx('flex min-h-0 min-w-0 flex-1', showOutputSide ? 'flex-row' : 'flex-col')}>
           <main key={tab} className="min-h-0 min-w-0 flex-1 animate-tk-rise overflow-y-auto overflow-x-hidden bg-ink-50 px-5 py-6 lg:px-7 dark:bg-ink-950">
@@ -448,6 +472,8 @@ function BottomNav() {
             <div className="mx-1 mt-2 border-t border-ink-100 px-1 pt-3 dark:border-ink-800">
               <div className="mb-2 text-[12px] font-medium text-ink-500 dark:text-ink-400">{t('Appearance')}</div>
               <ThemeSwitch compact />
+              <div className="mb-2 mt-3 text-[12px] font-medium text-ink-500 dark:text-ink-400">{t('Language')}</div>
+              <LanguageSwitch />
             </div>
           </div>
         </div>

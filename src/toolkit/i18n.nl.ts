@@ -701,4 +701,9 @@ export const NL: Record<string, string> = {
   'System': 'Systeem',
   'Appearance': 'Weergave',
   'System follows the light or dark setting of your device.': 'Systeem volgt de lichte of donkere stand van je apparaat.',
+  'Next: what did you do?': 'Volgende: wat heb je gedaan?',
+  'Next: choose a template': 'Volgende: kies een sjabloon',
+  'Next: review your notes': 'Volgende: controleer je notities',
+  'Your notes are ready — check them before you use them.': 'Je notities staan klaar — controleer ze voordat je ze gebruikt.',
+  'Language': 'Taal',
 };

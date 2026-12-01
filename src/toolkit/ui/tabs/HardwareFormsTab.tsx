@@ -173,7 +173,7 @@ export function HardwareFormsTab() {
         />
       ) : (
         <div className="relative">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400">{icon}</span>
+          <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-500 dark:text-ink-400">{icon}</span>
           <Input
             type={opts.type}
             value={form[k]}
@@ -705,7 +705,7 @@ function DeviceInput({ kind, value, onChange, placeholder, label, icon }: { kind
 
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400">{icon}</span>
+      <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-500 dark:text-ink-400">{icon}</span>
       <Input
         value={value}
         role="combobox"
