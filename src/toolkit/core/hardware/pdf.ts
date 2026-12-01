@@ -171,7 +171,10 @@ export async function buildHardwarePdf(form: HwForm, logo: HTMLCanvasElement): P
 
 /** Triggers a browser download of the PDF. */
 export function downloadPdf(bytes: Uint8Array, filename: string) {
-  const blob = new Blob([bytes], { type: 'application/pdf' });
+  // iOS Safari opens a PDF blob in its viewer instead of saving it; as a generic file it asks to download it.
+  const nav = typeof navigator !== 'undefined' ? navigator : undefined;
+  const ios = !!nav && (/iPad|iPhone|iPod/.test(nav.userAgent) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1));
+  const blob = new Blob([bytes], { type: ios ? 'application/octet-stream' : 'application/pdf' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

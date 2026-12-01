@@ -459,7 +459,7 @@ export function HardwareFormsTab() {
         {wide ? previewPanel : narrowPreview}
       </div>
       {!wide && (
-        <div className="sticky bottom-0 z-30 -mx-4 mt-6 border-t border-ink-200/70 bg-white/95 px-4 pb-3 pt-3 backdrop-blur sm:-mx-5 sm:px-5 dark:border-ink-800 dark:bg-ink-925/95">
+        <div className="mt-6">
           <Button variant="primary" size="lg" className="w-full" loading={busy} icon={<FileDown size={18} />} onClick={generate}>
             {t('Generate PDF')}
           </Button>

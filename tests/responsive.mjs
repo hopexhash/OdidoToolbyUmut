@@ -77,7 +77,9 @@ async function overflowReport(page) {
 }
 
 for (const [name, w, h, touch] of SIZES) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: touch, locale: LANG === 'nl' ? 'nl-NL' : 'en-GB' });
+  const iphone = name.startsWith('iphone');
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: touch, locale: LANG === 'nl' ? 'nl-NL' : 'en-GB',
+    ...(iphone ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' } : {}) });
   await ctx.route('https://toolkit.test/**', async (route) => {
     const p = new URL(route.request().url()).pathname.replace('/itsm/', '');
     const types = { html: 'text/html', css: 'text/css', js: 'text/javascript', woff2: 'font/woff2', woff: 'font/woff', json: 'application/json' };
@@ -135,6 +137,7 @@ for (const [name, w, h, touch] of SIZES) {
   // Generate PDF still works and stays A4
   const [dl] = await Promise.all([page.waitForEvent('download'), app.getByRole('button', { name: L.pdf }).last().click()]);
   const pdf = readFileSync(await dl.path()).toString('latin1');
+  if (!dl.suggestedFilename().endsWith('.pdf')) problems.push(`${name}: PDF saved without .pdf name (${dl.suggestedFilename()})`);
   if (!pdf.includes('/MediaBox [0 0 595.28 841.89]')) problems.push(`${name}: PDF is not A4`);
   console.log(`✓ [${LANG}] ${name} (${w}×${h}) checked — ${dl.suggestedFilename()}`);
   await ctx.close();
