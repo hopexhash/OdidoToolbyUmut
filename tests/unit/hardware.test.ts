@@ -73,3 +73,27 @@ describe('current laptop', () => {
     expect(p.devices[0].computer).toBe(true);
   });
 });
+
+import { buildLaptopList, findLaptops, parseCsv } from '../../src/toolkit/core/hardware/laptopList';
+
+describe('SharePoint laptop list', () => {
+  const csv = '﻿Title,State,Location,Assignee to,Employee,Mail\r\nOLT-7HPP374,In use,The Hague,Aafke Geers,ID090569,aafke.geers@odido.nl\r\nOLT-OLD1,In stock,The Hague,Jan Jansen,ID011111,jan.jansen@odido.nl\r\nOLT-J12RJ64,In use,"The Hague, HQ",Jan Jansen,ID011111,jan.jansen@odido.nl\r\n';
+  it('parses quoted CSV', () => {
+    expect(parseCsv(csv)[3][2]).toBe('The Hague, HQ');
+  });
+  it('recognises the columns by content (ID and email) even with other header names', () => {
+    const l = buildLaptopList(csv, 'x.csv');
+    expect(l.entries[0]).toMatchObject({ device: 'OLT-7HPP374', id: 'ID090569', email: 'aafke.geers@odido.nl', name: 'Aafke Geers' });
+  });
+  it('finds by ID, then email, then name — in-use laptop first', () => {
+    const l = buildLaptopList(csv, 'x.csv');
+    expect(findLaptops(l, { id: 'id011111' })[0].device).toBe('OLT-J12RJ64');
+    expect(findLaptops(l, { email: 'AAFKE.GEERS@odido.nl' })[0].device).toBe('OLT-7HPP374');
+    expect(findLaptops(l, { name: 'Jan Jansen' })).toHaveLength(2);
+    expect(findLaptops(l, { name: 'Jan' })).toHaveLength(0);
+  });
+  it('handles semicolon CSV (Dutch Excel)', () => {
+    const l = buildLaptopList('Title;State;Assignee to;ID\nOLT-AAA111;In use;Piet Pieters;ID022222\n', 'x.csv');
+    expect(findLaptops(l, { id: 'ID022222' })[0].device).toBe('OLT-AAA111');
+  });
+});

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle, ArrowUpCircle, CheckCircle2, CloudDownload, Download, Eraser, FileDown, ImagePlus, Laptop, Maximize2, MapPin, Package, PenLine,
-  RefreshCw, Search, Trash2, User, UserMinus, UserPlus, Wrench, XCircle,
+  RefreshCw, Search, Trash2, Database, ExternalLink, Upload, User, UserMinus, UserPlus, Wrench, XCircle,
 } from 'lucide-react';
 import { renderLogo } from '../../core/hardware/logo';
+import { buildLaptopList, findLaptops } from '../../core/hardware/laptopList';
 import { FORM_TYPES, isSwap, ITEMS, pdfFileName, REASONS, validate, type FormType, type HwField } from '../../core/hardware/model';
 import { buildHardwarePdf, downloadPdf } from '../../core/hardware/pdf';
 import { renderPreview } from '../../core/hardware/render';
@@ -140,11 +141,17 @@ export function HardwareFormsTab() {
   };
 
   const sn = (k: HwField) => !!form.fromServiceNow[k];
+  const laptopHits = useMemo(() => findLaptops(hw.laptops, { id: form.employeeId, email: form.email, name: form.name }), [hw.laptops, form.employeeId, form.email, form.name]);
+  const fromList = laptopHits.some((h) => h.device === form.currentDevice);
   const field = (k: HwField, label: string, icon: JSX.Element, opts: { optional?: boolean; placeholder?: string; type?: string } = {}) => (
     <Field
       label={t(label)}
       right={
-        sn(k) ? (
+        k === 'currentDevice' && form.currentDevice && fromList ? (
+          <span className="mb-1.5 flex items-center gap-1 text-[11.5px] font-medium text-emerald-700 dark:text-emerald-400">
+            <CheckCircle2 size={12} /> {t('From laptop list')}
+          </span>
+        ) : sn(k) ? (
           <span className="mb-1.5 flex items-center gap-1 text-[11.5px] font-medium text-emerald-700 dark:text-emerald-400">
             <CheckCircle2 size={12} /> {t('From ServiceNow')}
           </span>
@@ -327,6 +334,7 @@ export function HardwareFormsTab() {
               {field('currentDevice', 'Current device', <Laptop size={15} />, { optional: form.type === 'joiner' })}
               {field('newDevice', 'New device', <Laptop size={15} />, { optional: true, placeholder: form.type === 'leaver' ? 'Not needed for a leaver' : 'Type here' })}
             </div>
+            <LaptopListPanel hits={laptopHits} />
             {hw.devices.length > 0 && (
               <div className="mt-4">
                 <div className="tk-label">{t('Devices of this employee in ServiceNow')}</div>
@@ -472,5 +480,123 @@ function FormAppearance() {
         </div>
       </div>
     </Disclosure>
+  );
+}
+
+const DAY = 24 * 3600 * 1000;
+
+/** Odido's own laptop CMDB (SharePoint list), loaded as CSV and searched automatically. */
+function LaptopListPanel({ hits }: { hits: import('../../core/hardware/laptopList').LaptopEntry[] }) {
+  const t = useT();
+  const { laptops, setLaptops, form, patch, prefs, setPrefs } = useHw();
+  const toast = useStore((s) => s.toast);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [drag, setDrag] = useState(false);
+  const load = async (f: File) => {
+    try {
+      const list = buildLaptopList(await f.text(), f.name);
+      setLaptops(list);
+      toast('success', 'Laptop list loaded', t('{n} laptops', { n: list.entries.length }));
+    } catch (e) {
+      toast(
+        'error',
+        'This file could not be read as the laptop list',
+        (e as Error).message === 'columns' ? 'Use SharePoint’s Export → Export to CSV on the CMDB-Laptops list.' : 'The file is empty.',
+      );
+    }
+  };
+  const input = (
+    <input ref={fileRef} type="file" accept=".csv,text/csv" aria-label={t('Load laptop list')} className="hidden" onChange={(e) => (e.target.files?.[0] && load(e.target.files[0]), (e.target.value = ''))} />
+  );
+  const openBtn = prefs.laptopListUrl ? (
+    <a href={prefs.laptopListUrl} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12.5px] font-medium text-brand-700 hover:bg-brand-50 dark:text-brand-300">
+      <ExternalLink size={13} /> {t('Open the list in SharePoint')}
+    </a>
+  ) : null;
+
+  if (!laptops)
+    return (
+      <div
+        onDragOver={(e) => (e.preventDefault(), setDrag(true))}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDrag(false);
+          const f = e.dataTransfer.files?.[0];
+          if (f) load(f);
+        }}
+        className={cx('mt-4 rounded-xl border border-dashed border-brand-300 bg-brand-50/50 p-4 dark:border-brand-500/40 dark:bg-brand-500/5', drag && 'ring-2 ring-brand-500')}
+      >
+        {input}
+        <div className="flex items-start gap-3">
+          <Database size={18} className="mt-0.5 shrink-0 text-brand-600" />
+          <div className="min-w-0 flex-1 text-[13px]">
+            <div className="font-semibold">{t('Find laptops automatically with your SharePoint laptop list')}</div>
+            <ol className="mt-1.5 list-decimal space-y-0.5 pl-4 text-ink-600 dark:text-ink-300">
+              <li>{t('Open the CMDB-Laptops list in SharePoint.')}</li>
+              <li>{t('Click Export → Export to CSV.')}</li>
+              <li>{t('Drag the downloaded file here (or click Load laptop list).')}</li>
+            </ol>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="primary" icon={<Upload size={14} />} onClick={() => fileRef.current?.click()}>
+                {t('Load laptop list')}
+              </Button>
+              {openBtn}
+            </div>
+            <Input
+              className="mt-3 !h-9 !text-[12.5px]"
+              value={prefs.laptopListUrl}
+              onChange={(e) => setPrefs({ laptopListUrl: e.target.value.trim() })}
+              placeholder={t('Optional: paste the address of the SharePoint list here')}
+              aria-label={t('Address of the SharePoint list')}
+            />
+          </div>
+        </div>
+      </div>
+    );
+
+  const age = Date.now() - laptops.importedAt;
+  const old = age > 7 * DAY;
+  const who = form.employeeId || form.email || form.name;
+  return (
+    <div className="mt-4 rounded-xl border border-ink-100 bg-ink-25 p-3.5 dark:border-ink-800 dark:bg-ink-850">
+      {input}
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <Database size={15} className="text-brand-600" />
+        <span className="text-[13px] font-semibold">{t('Laptop list (SharePoint)')}</span>
+        <span className={cx('text-[12px]', old ? 'font-medium text-amber-700 dark:text-amber-400' : 'text-ink-500')}>
+          {t('{n} laptops', { n: laptops.entries.length })} · {old ? t('{d} days old — please update', { d: Math.floor(age / DAY) }) : t('updated {date}', { date: new Date(laptops.importedAt).toLocaleDateString() })}
+        </span>
+        <span className="flex-1" />
+        {openBtn}
+        <Button size="sm" variant="ghost" icon={<Upload size={13} />} onClick={() => fileRef.current?.click()}>
+          {t('Update list')}
+        </Button>
+      </div>
+      {!who ? (
+        <p className="text-[12.5px] text-ink-500">{t('Import or type the employee first — their laptop is then looked up automatically.')}</p>
+      ) : hits.length === 0 ? (
+        <p className="flex items-center gap-1.5 text-[12.5px] text-amber-700 dark:text-amber-400">
+          <AlertTriangle size={13} /> {t('This employee was not found in the laptop list (searched by ID, email and name).')}
+        </p>
+      ) : (
+        <div className="space-y-2">
+          {hits.slice(0, 6).map((h) => (
+            <div key={`${h.device}-${h.id}`} className="flex flex-wrap items-center gap-2 rounded-lg bg-white px-3 py-2 text-[12.5px] shadow-card dark:bg-ink-900">
+              <Laptop size={15} className="text-ink-400" />
+              <span className="font-semibold">{h.device}</span>
+              {h.state && <Badge tone={/in use|in gebruik/i.test(h.state) ? 'green' : 'gray'}>{h.state}</Badge>}
+              <span className="min-w-0 flex-1 truncate text-ink-500">{[h.name, h.id, h.location].filter(Boolean).join(' · ')}</span>
+              <Button size="sm" variant={form.currentDevice === h.device ? 'success' : 'ghost'} onClick={() => patch({ currentDevice: h.device })}>
+                {form.currentDevice === h.device ? t('Current device') : t('Use as current')}
+              </Button>
+              <Button size="sm" variant={form.newDevice === h.device ? 'success' : 'ghost'} onClick={() => patch({ newDevice: h.device })}>
+                {form.newDevice === h.device ? t('New device') : t('Use as new')}
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

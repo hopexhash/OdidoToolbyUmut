@@ -3,6 +3,7 @@ import { toIsoDate } from '../core/dates';
 import { extractHardwareInfo, type DeviceOption, type HwExtract } from '../core/hardware/extract';
 import { emptyForm, pickEmployeeId, suggestType, type HwField, type HwForm } from '../core/hardware/model';
 import type { PastedData } from '../core/paste';
+import { findLaptops, type LaptopList } from '../core/hardware/laptopList';
 import { storage } from '../core/storage';
 import { useStore } from './store';
 
@@ -17,6 +18,8 @@ interface Prefs {
   logo: string | null;
   /** Laptop names start with these letters (used to spot devices in pasted text). */
   devicePrefixes: string[];
+  /** Optional: address of the SharePoint laptop list (for the "Open list" button). */
+  laptopListUrl: string;
 }
 export interface UserRef {
   host: string;
@@ -32,6 +35,11 @@ interface HwState {
   importing: boolean;
   lastImport: number | null;
   prefs: Prefs;
+  /** Odido's laptop list (SharePoint CMDB export), kept in this browser only. */
+  laptops: LaptopList | null;
+  setLaptops(l: LaptopList | null): void;
+  /** Fills the current device from the laptop list when it is still empty. */
+  autoLaptop(): void;
   /** Standalone mode: the employee's ServiceNow record, for the devices download. */
   userRef: UserRef | null;
   setUserRef(r: UserRef | null): void;
@@ -50,7 +58,7 @@ const repName = () => {
   const s = useStore.getState();
   return s.settings.technicianName || s.snapshot?.sessionUser || '';
 };
-const loadPrefs = (): Prefs => ({ location: 'The Hague', theme: 'light', logo: null, devicePrefixes: ['OLT'], ...storage.get<Partial<Prefs>>('hw.prefs', {}) });
+const loadPrefs = (): Prefs => ({ location: 'The Hague', theme: 'light', logo: null, devicePrefixes: ['OLT'], laptopListUrl: '', ...storage.get<Partial<Prefs>>('hw.prefs', {}) });
 const fresh = (prefs: Prefs): HwForm => ({ ...emptyForm(today(), repName()), location: prefs.location, theme: prefs.theme });
 
 export const useHw = create<HwState>((set, get) => {
@@ -67,6 +75,24 @@ export const useHw = create<HwState>((set, get) => {
     importing: false,
     lastImport: null,
     prefs,
+    laptops: storage.get<LaptopList | null>('hw.laptops', null),
+    setLaptops(l) {
+      if (l) storage.set('hw.laptops', l);
+      else storage.remove('hw.laptops');
+      set({ laptops: l });
+      get().autoLaptop();
+    },
+    autoLaptop() {
+      const f = get().form;
+      if (f.currentDevice) return;
+      const hit = findLaptops(get().laptops, { id: f.employeeId, email: f.email, name: f.name })[0];
+      if (!hit) return;
+      const form = { ...f, currentDevice: hit.device, fromServiceNow: { ...f.fromServiceNow, currentDevice: false } };
+      // A missing employee ID is taken from the list only when the match was made by email (reliable).
+      if (!f.employeeId && hit.id && f.email && hit.email.toLowerCase() === f.email.trim().toLowerCase()) form.employeeId = hit.id;
+      persist(form);
+      set({ form });
+    },
     userRef: storage.session.get<UserRef | null>('hw.userRef', null),
     setUserRef(r) {
       storage.session.set('hw.userRef', r);
@@ -112,6 +138,7 @@ export const useHw = create<HwState>((set, get) => {
         persist(form);
         storage.session.set('hw.devices', x.devices);
         set({ form, devices: x.devices, description: x.description, suggestedType: x.suggestedType, warnings: x.warnings, lastImport: Date.now() });
+        get().autoLaptop();
         return x;
       } catch {
         set({ warnings: ['The information could not be read from this page. Fill in the form manually.'] });
@@ -167,6 +194,7 @@ export const useHw = create<HwState>((set, get) => {
       persist(form);
       storage.session.set('hw.devices', p.devices);
       set({ form, devices: p.devices, description: p.description, suggestedType: suggestType(`${p.description} ${p.fields.description || ''}`), warnings, lastImport: Date.now() });
+      get().autoLaptop();
     },
 
     manualEntry() {

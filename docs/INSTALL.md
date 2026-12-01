@@ -138,3 +138,10 @@ which works with your normal login (many instances, including Odido's, reject th
 Fallback: select the whole ServiceNow page (Ctrl + A), copy and paste it — the toolkit reads the labels it recognises.
 Work notes and customer replies are copied out with **Copy work notes / Copy customer reply** and pasted into the ticket.
 Nothing is ever saved in ServiceNow by the toolkit.
+
+### Laptop list from SharePoint (Odido CMDB-Laptops)
+Odido keeps laptops in a SharePoint list. In **Hardware Forms → Devices**, load it once:
+SharePoint list → **Export → Export to CSV** → drag the file into the toolkit. From then on the employee's laptop
+(and a missing employee ID, when matched by email) is filled in automatically — matched by ID, then email, then full
+name, laptops "In use" first. The list stays in this browser only; the toolkit reminds you when it is older than 7 days.
+Optionally paste the SharePoint list address to get an *Open the list in SharePoint* button.

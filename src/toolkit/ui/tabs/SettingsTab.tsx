@@ -320,6 +320,7 @@ function DataSettings() {
           <li>• {t('Settings, templates and window position — only in this browser.')}</li>
           <li>• {t('Recently opened tickets (optional) — number and short description only.')}</li>
           <li>• {t('Your notes in progress — deleted when you close the browser.')}</li>
+          <li>• {t('The laptop list you loaded for Hardware Forms (optional) — only in this browser.')}</li>
         </ul>
         <Button
           variant="danger"

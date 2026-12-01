@@ -3,7 +3,7 @@
 // *.service-now.com hostname via Playwright request interception.
 // Run `npm run build` first.
 import { createRequire } from 'node:module';
-import { readFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
@@ -541,6 +541,16 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
   await page.waitForTimeout(300);
   check('standalone: plain copied page text also works', (await hv('Employee name')) === 'Jan Jansen' && (await hv('ServiceNow reference')) === 'RITM0099999');
   check('standalone: never invents missing values', (await hv('Employee ID')) === '' && (await hv('Current device')) === '');
+  // SharePoint laptop list (CSV export) → laptop found automatically
+  const csv = join(shots, 'CMDB-Laptops.csv');
+  writeFileSync(csv, '\uFEFFTitle,State,Substate,Location,Assignee to,ID,E-mail\r\nOLT-7HPP374,In use,,The Hague,Aafke Geers,ID090569,aafke.geers@odido.nl\r\nOLT-OLD0001,In stock,Available,The Hague,Jan Jansen,ID011111,jan.jansen@odido.nl\r\nOLT-J12RJ64,In use,,"The Hague, HQ",Jan Jansen,ID011111,jan.jansen@odido.nl\r\n');
+  await app.locator('input[type=file][aria-label="Load laptop list"]').setInputFiles(csv);
+  await page.waitForTimeout(400);
+  check('standalone: SharePoint laptop list fills in the current laptop (in-use one first)', (await hv('Current device')) === 'OLT-J12RJ64', await hv('Current device'));
+  check('standalone: laptop list shows the employee\'s laptops', (await app.textContent()).includes('OLT-OLD0001'));
+  check('standalone: missing employee ID taken from the laptop list (matched by email)', (await hv('Employee ID')) === 'ID011111');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(shots, '13-laptop-list.png') });
   await ctx.close();
 }
 
