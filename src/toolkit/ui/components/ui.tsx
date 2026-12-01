@@ -88,7 +88,7 @@ export function Tooltip({ label, children, align = 'center', side = 'bottom' }: 
 
 export function Field({ label, help, children, className, right }: { label: string; help?: ReactNode; children: ReactNode; className?: string; right?: ReactNode }) {
   return (
-    <label className={cx('block', className)}>
+    <label className={cx('block min-w-0', className)}>
       <span className="flex items-center justify-between gap-2">
         <span className="tk-label">{label}</span>
         {right}

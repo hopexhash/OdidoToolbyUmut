@@ -356,7 +356,7 @@ export function HardwareFormsTab() {
           </Card>
 
           <Card title={t('Employee')} icon={<User size={18} />}>
-            <div className={cx('grid gap-4', twoCol && 'grid-cols-2')}>
+            <div className={cx('grid grid-cols-1 gap-4', twoCol && 'grid-cols-2')}>
               <div className={cx(twoCol && 'col-span-2')}>{field('name', 'Employee name', <User size={15} />)}</div>
               {field('employeeId', 'Employee ID', <span className="text-[11px] font-bold">ID</span>)}
               {field('email', 'Email', <span className="text-[13px]">@</span>, { type: 'email' })}
@@ -376,7 +376,7 @@ export function HardwareFormsTab() {
               ) : undefined
             }
           >
-            <div className={cx('grid gap-4', twoCol && 'grid-cols-2')}>
+            <div className={cx('grid grid-cols-1 gap-4', twoCol && 'grid-cols-2')}>
               {field('currentDevice', 'Current device', <Laptop size={15} />, { optional: form.type === 'joiner' })}
               {field('newDevice', 'New device', <Laptop size={15} />, { optional: true, placeholder: form.type === 'leaver' ? 'Not needed for a leaver' : 'Type here' })}
             </div>
@@ -441,7 +441,7 @@ export function HardwareFormsTab() {
           </Card>
 
           <Card title={t('Place, date & signatures')} icon={<MapPin size={18} />} description={t('The signature fields stay empty so both parties can sign.')}>
-            <div className={cx('grid gap-4', twoCol && 'grid-cols-2')}>
+            <div className={cx('grid grid-cols-1 gap-4', twoCol && 'grid-cols-2')}>
               <Field label={t('Location')}>
                 <Input value={form.location} onChange={(e) => hw.patch({ location: e.target.value })} />
               </Field>
