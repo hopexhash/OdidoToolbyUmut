@@ -193,7 +193,7 @@ function HardwareOnlyActions({ narrow }: { narrow: boolean }) {
   const setTab = useStore((s) => s.setTab);
   const inSettings = tab === 'settings';
   return (
-    <div data-nodrag className={cx('flex shrink-0 items-center', narrow ? 'gap-1.5' : 'gap-2.5')}>
+    <div data-nodrag className={cx('ml-auto flex shrink-0 items-center', narrow ? 'gap-0.5' : 'gap-2.5')}>
       <LanguageSwitch size="sm" />
       {!inSettings && (
         <IconButton
@@ -255,7 +255,7 @@ function Header({ controls, authorized }: { controls: WindowControls; authorized
       )}
     >
       {authorized && controls.width >= 768 && !hardwareOnly() && <SidebarToggle />}
-      <Brand small={narrow} />
+      <Brand small={narrow} compact={narrow && hardwareOnly()} />
       {authorized && !hardwareOnly() && (
         <div className="ml-3 hidden min-w-0 items-center gap-2 sm:flex">
           {number ? (
