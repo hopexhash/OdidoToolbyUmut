@@ -57,6 +57,8 @@ const browser = await chromium.launch();
 
 async function newPage() {
   const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, locale: 'en-US' });
+  // These checks use the normal download (phones / browsers without a "Save as" window); hardware-page.mjs covers "Save as".
+  await ctx.addInitScript(() => { window.showSaveFilePicker = undefined; });
   const page = await ctx.newPage();
   const restCalls = [];
   page.on('pageerror', (e) => console.log('  [pageerror]', e.message));

@@ -112,6 +112,31 @@ for (const pg of ['hardware.html', 'app.html'])
     const v = await app.locator('input').evaluateAll((els) => els.map((e) => e.value));
     check(`${id}: paste fills the form`, v.includes('Peter Janse') && v.includes('RITM0012345'));
 
+    // Computer: "Generate PDF" asks where to save (browser "Save as" window), with the file name filled in
+    if (w >= 1024) {
+      await page.evaluate(() => {
+        window.__picked = null;
+        window.__saved = 0;
+        window.showSaveFilePicker = async (o) => {
+          window.__picked = o.suggestedName;
+          if (window.__cancel) throw new DOMException('cancelled', 'AbortError');
+          return { createWritable: async () => { const parts = []; return { write: async (b) => parts.push(b), close: async () => { window.__saved = (await new Blob(parts).arrayBuffer()).byteLength; } }; } };
+        };
+      });
+      await app.getByRole('radio', { name: /^Joiner/ }).click();
+      let downloaded = false;
+      page.on('download', () => (downloaded = true));
+      await app.getByRole('button', { name: T.pdf, exact: true }).first().click();
+      await page.waitForFunction(() => window.__saved > 0, null, { timeout: 5000 }).catch(() => {});
+      const r = await page.evaluate(() => ({ picked: window.__picked, saved: window.__saved }));
+      check(`${id}: asks where to save, name filled in`, r.picked === 'Peter Janse.pdf', String(r.picked));
+      check(`${id}: PDF written to the chosen place (no download)`, r.saved > 5000 && !downloaded, `${r.saved} bytes`);
+      await page.evaluate(() => { window.__cancel = true; window.__saved = 0; });
+      await app.getByRole('button', { name: T.pdf, exact: true }).first().click();
+      await page.waitForTimeout(600);
+      check(`${id}: cancelling "Save as" saves nothing`, (await page.evaluate(() => window.__saved)) === 0 && !downloaded);
+    }
+
     // Switch language from the header
     await app.getByRole('radio', { name: T.lang, exact: true }).click();
     const other = L[lang === 'nl' ? 'en' : 'nl'];

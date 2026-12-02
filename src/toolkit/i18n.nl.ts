@@ -552,6 +552,7 @@ export const NL: Record<string, string> = {
   'Devices': 'Apparaten',
   'Current device': 'Huidig apparaat',
   'Show menu': 'Menu tonen',
+  'PDF saved': 'PDF opgeslagen',
   'Back to the hardware form': 'Terug naar het hardwareformulier',
   'Your name is printed on the form as the Odido representative.': 'Je naam komt op het formulier als Odido-medewerker.',
   'Hide menu': 'Menu verbergen',

@@ -172,6 +172,36 @@ export async function buildHardwarePdf(form: HwForm, logo: HTMLCanvasElement): P
   return out;
 }
 
+type SaveHandle = { createWritable(): Promise<{ write(data: Blob): Promise<void>; close(): Promise<void> }> };
+type SavePicker = (o: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<SaveHandle>;
+
+/** True when the browser can show a "Save as" window (Chrome and Edge on a computer). */
+export function canAskWhereToSave(): boolean {
+  return typeof window !== 'undefined' && typeof (window as unknown as { showSaveFilePicker?: unknown }).showSaveFilePicker === 'function';
+}
+
+/**
+ * Opens the browser's "Save as" window with the file name filled in.
+ * Must be called straight from the click (browsers only allow it right after a user action).
+ * Returns null when the user cancelled.
+ */
+export async function askWhereToSave(filename: string): Promise<SaveHandle | null> {
+  const pick = (window as unknown as { showSaveFilePicker: SavePicker }).showSaveFilePicker;
+  try {
+    return await pick({ suggestedName: filename, types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }] });
+  } catch (e) {
+    if ((e as Error)?.name === 'AbortError') return null;
+    throw e;
+  }
+}
+
+/** Writes the PDF to the place the user picked. */
+export async function savePdfTo(handle: SaveHandle, bytes: Uint8Array) {
+  const w = await handle.createWritable();
+  await w.write(new Blob([bytes], { type: 'application/pdf' }));
+  await w.close();
+}
+
 /** Triggers a browser download of the PDF. */
 export function downloadPdf(bytes: Uint8Array, filename: string) {
   // iOS Safari opens a PDF blob in its viewer instead of saving it; as a generic file it asks to download it.

@@ -80,6 +80,7 @@ for (const [name, w, h, touch] of SIZES) {
   const iphone = name.startsWith('iphone');
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: touch, locale: LANG === 'nl' ? 'nl-NL' : 'en-GB',
     ...(iphone ? { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' } : {}) });
+  await ctx.addInitScript(() => { window.showSaveFilePicker = undefined; }); // test the normal download here
   await ctx.route('https://toolkit.test/**', async (route) => {
     const p = new URL(route.request().url()).pathname.replace('/itsm/', '');
     const types = { html: 'text/html', css: 'text/css', js: 'text/javascript', woff2: 'font/woff2', woff: 'font/woff', json: 'application/json' };

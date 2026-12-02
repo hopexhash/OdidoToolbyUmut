@@ -6,7 +6,7 @@ import {
 import { renderLogo } from '../../core/hardware/logo';
 import { buildLaptopList, findLaptops } from '../../core/hardware/laptopList';
 import { FORM_TYPES, isSwap, ITEMS, pdfFileName, REASONS, validate, type FormType, type HwField } from '../../core/hardware/model';
-import { buildHardwarePdf, downloadPdf } from '../../core/hardware/pdf';
+import { askWhereToSave, buildHardwarePdf, canAskWhereToSave, downloadPdf, savePdfTo } from '../../core/hardware/pdf';
 import { previewFontsReady, renderPreview } from '../../core/hardware/render';
 import { PAGE_H, PAGE_W } from '../../core/hardware/layout';
 import { useT } from '../../i18n';
@@ -183,13 +183,28 @@ export function HardwareFormsTab() {
       toast('error', 'The form is not complete yet', v.errors.map((e) => t(e)).join(' '));
       return;
     }
+    const name = pdfFileName(form);
+    // Computer (Chrome/Edge): ask where to save first — this has to happen right after the click.
+    let target = null;
+    if (canAskWhereToSave()) {
+      try {
+        target = await askWhereToSave(name);
+      } catch {
+        target = undefined; // the "Save as" window is not allowed here → normal download
+      }
+      if (target === null) return; // cancelled
+    }
     setBusy(true);
     try {
       const lg = logo || (await renderLogo(440, 168, hw.prefs.logo));
       const bytes = await buildHardwarePdf(form, lg);
-      const name = pdfFileName(form);
-      downloadPdf(bytes, name);
-      toast('success', 'PDF downloaded', name);
+      if (target) {
+        await savePdfTo(target, bytes);
+        toast('success', 'PDF saved', name);
+      } else {
+        downloadPdf(bytes, name);
+        toast('success', 'PDF downloaded', name);
+      }
     } catch {
       toast('error', 'The PDF could not be created', 'Please try again. If it keeps failing, reload the page and open the toolkit again.');
     } finally {
