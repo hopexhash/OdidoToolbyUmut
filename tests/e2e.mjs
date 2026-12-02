@@ -550,6 +550,14 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
   check('standalone: SharePoint laptop list fills in the current laptop (in-use one first)', (await hv('Current device')) === 'OLT-J12RJ64', await hv('Current device'));
   check('standalone: laptop list shows the employee\'s laptops', (await app.textContent()).includes('OLT-OLD0001'));
   check('standalone: missing employee ID taken from the laptop list (matched by email)', (await hv('Employee ID')) === 'ID011111');
+  // Laptop list buttons: "Use as new" moves the laptop to New device; clicking it again clears it
+  const row = app.locator('div.shadow-card', { hasText: 'OLT-J12RJ64' }).first();
+  await row.getByRole('button', { name: 'Use as new' }).click();
+  check('hardware: "Use as new" fills New device and clears it from Current device', (await hv('New device')) === 'OLT-J12RJ64' && (await hv('Current device')) === '', `${await hv('Current device')} / ${await hv('New device')}`);
+  await row.getByRole('button', { name: 'New device', exact: true }).click();
+  check('hardware: clicking it again removes it', (await hv('New device')) === '' && (await hv('Current device')) === '');
+  await row.getByRole('button', { name: 'Use as current' }).click();
+  check('hardware: "Use as current" puts it back', (await hv('Current device')) === 'OLT-J12RJ64' && (await hv('New device')) === '');
   // Type-ahead on the device fields
   const nd = app.getByRole('combobox', { name: 'New device' });
   await nd.click();

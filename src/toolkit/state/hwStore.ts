@@ -45,6 +45,11 @@ interface HwState {
   setUserRef(r: UserRef | null): void;
   patch(p: Partial<HwForm>): void;
   setField(k: HwField, v: string): void;
+  /**
+   * Device list buttons: put a laptop in "current" or "new". Clicking the role it already has clears it again;
+   * a laptop is never in both fields at once.
+   */
+  assignDevice(device: string, role: 'current' | 'new'): void;
   importFromServiceNow(): Promise<HwExtract | null>;
   /** Standalone mode: fills the form from pasted ServiceNow data. */
   importFromPaste(p: PastedData): void;
@@ -86,6 +91,19 @@ export const useHw = create<HwState>((set, get) => {
       else storage.remove('hw.laptops');
       set({ laptops: l });
       get().autoLaptop();
+    },
+    assignDevice(device, role) {
+      const f = get().form;
+      const key = role === 'current' ? 'currentDevice' : 'newDevice';
+      const other = role === 'current' ? 'newDevice' : 'currentDevice';
+      const form = { ...f, fromServiceNow: { ...f.fromServiceNow, [key]: false } };
+      if (f[key] === device) form[key] = ''; // second click: undo
+      else {
+        form[key] = device;
+        if (f[other] === device) form[other] = '';
+      }
+      persist(form);
+      set({ form });
     },
     autoLaptop() {
       const f = get().form;

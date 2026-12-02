@@ -532,10 +532,10 @@ export function HardwareFormsTab() {
                         <Laptop size={15} className="text-ink-400" />
                         <span className="font-medium">{label}</span>
                         <span className="min-w-0 flex-1 truncate text-ink-500">{[d.model, d.serial && `SN ${d.serial}`, d.assetTag && `${t('Asset')} ${d.assetTag}`].filter(Boolean).join(' · ')}</span>
-                        <Button size="sm" variant={form.currentDevice === label ? 'success' : 'ghost'} onClick={() => hw.patch({ currentDevice: label })}>
+                        <Button size="sm" variant={form.currentDevice === label ? 'success' : 'ghost'} aria-pressed={form.currentDevice === label} onClick={() => hw.assignDevice(label, 'current')}>
                           {form.currentDevice === label ? t('Current device') : t('Use as current')}
                         </Button>
-                        <Button size="sm" variant={form.newDevice === label ? 'success' : 'ghost'} onClick={() => hw.patch({ newDevice: label })}>
+                        <Button size="sm" variant={form.newDevice === label ? 'success' : 'ghost'} aria-pressed={form.newDevice === label} onClick={() => hw.assignDevice(label, 'new')}>
                           {form.newDevice === label ? t('New device') : t('Use as new')}
                         </Button>
                       </div>
@@ -778,7 +778,7 @@ function DevicePrompt({ initial, onSave, onClose, onReopen }: { initial: string;
 /** Odido's own laptop CMDB (SharePoint list), loaded as CSV and searched automatically. */
 function LaptopListPanel({ hits }: { hits: import('../../core/hardware/laptopList').LaptopEntry[] }) {
   const t = useT();
-  const { laptops, setLaptops, form, patch, prefs, setPrefs } = useHw();
+  const { laptops, setLaptops, form, assignDevice, prefs, setPrefs } = useHw();
   const toast = useStore((s) => s.toast);
   const fileRef = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
@@ -877,10 +877,10 @@ function LaptopListPanel({ hits }: { hits: import('../../core/hardware/laptopLis
               <span className="font-semibold">{h.device}</span>
               {h.state && <Badge tone={/in use|in gebruik/i.test(h.state) ? 'green' : 'gray'}>{h.state}</Badge>}
               <span className="min-w-0 flex-1 truncate text-ink-500">{[h.name, h.id, h.location].filter(Boolean).join(' · ')}</span>
-              <Button size="sm" variant={form.currentDevice === h.device ? 'success' : 'ghost'} onClick={() => patch({ currentDevice: h.device })}>
+              <Button size="sm" variant={form.currentDevice === h.device ? 'success' : 'ghost'} aria-pressed={form.currentDevice === h.device} onClick={() => assignDevice(h.device, 'current')}>
                 {form.currentDevice === h.device ? t('Current device') : t('Use as current')}
               </Button>
-              <Button size="sm" variant={form.newDevice === h.device ? 'success' : 'ghost'} onClick={() => patch({ newDevice: h.device })}>
+              <Button size="sm" variant={form.newDevice === h.device ? 'success' : 'ghost'} aria-pressed={form.newDevice === h.device} onClick={() => assignDevice(h.device, 'new')}>
                 {form.newDevice === h.device ? t('New device') : t('Use as new')}
               </Button>
             </div>
