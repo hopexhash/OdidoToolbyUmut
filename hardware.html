@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-mode="hardware">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Hardware Forms" />
+    <title>Odido Hardware Forms</title>
+    <meta name="description" content="Odido hardware asset forms — paste from ServiceNow, check the form and download the PDF." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238fd8f5'/%3E%3Cstop offset='.5' stop-color='%23f4a6c8'/%3E%3Cstop offset='1' stop-color='%23b69cf4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='14' fill='url(%23g)'/%3E%3C/svg%3E" />
+    <script>
+      // Apply the saved theme before the first paint (no light/dark flash).
+      (function () {
+        try {
+          var s = JSON.parse(localStorage.getItem('itsmtk.v1.settings') || '{}');
+          var t = s.theme || 'light';
+          var d = t === 'dark' || (t === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var h = document.documentElement;
+          if (d) h.classList.add('tk-dark');
+          h.style.colorScheme = d ? 'dark' : 'light';
+          h.style.background = d ? '#151515' : '#F6F6F5';
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute('content', d ? '#1d1d1d' : '#ffffff');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/standalone/main.tsx"></script>
+  </body>
+</html>

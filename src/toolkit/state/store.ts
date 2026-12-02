@@ -4,7 +4,7 @@ import { completion, generateComment, generateWorkNotes } from '../core/generato
 import { loadSettings, saveSettings, type Settings } from '../core/settings';
 import { extractTicket, type TicketSnapshot } from '../core/sn/extract';
 import { safeStringify } from '../core/safeJson';
-import { isStandalone } from '../env';
+import { hardwareOnly, isStandalone } from '../env';
 import { storage } from '../core/storage';
 import type { Template } from '../core/templates/engine';
 import type { FieldValue } from '../core/sn/extract';
@@ -95,7 +95,8 @@ export const useStore = create<State>((set, get) => {
 
     setTab(t) {
       set({ tab: t });
-      storage.set('tab', t);
+      // The hardware-only page must not change which section app.html reopens on.
+      if (!hardwareOnly()) storage.set('tab', t);
     },
     pulseOutput() {
       set({ outputPulse: get().outputPulse + 1 });

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle, Check, CheckCircle2, ClipboardPen, FileText, Info, Maximize2, Minimize2, Minus, PhoneCall, RefreshCw,
-  Settings as SettingsIcon, Sparkles, Ticket, X, Laptop, Menu, PanelLeftClose, PanelLeftOpen,
+  Settings as SettingsIcon, Sparkles, Ticket, X, Laptop, Menu, PanelLeftClose, PanelLeftOpen, ArrowLeft,
 } from 'lucide-react';
 import { getBoot, VERSION } from '../boot';
 import { useT } from '../i18n';
@@ -15,7 +15,7 @@ import { FloatingWindow, type WindowControls } from './FloatingWindow';
 import { OutputPanel } from './OutputPanel';
 import { AuthorizeScreen } from './AuthorizeScreen';
 import { visibility } from './visibility';
-import { isStandalone } from '../env';
+import { hardwareOnly, isStandalone } from '../env';
 import { PasteDialog } from './PasteDialog';
 import { ThemeSwitch } from './ThemeSwitch';
 import { LanguageSwitch } from './LanguageSwitch';
@@ -186,6 +186,33 @@ function MiniBar({ controls }: { controls: WindowControls }) {
   );
 }
 
+/** Web version with only Hardware Forms: language, settings and paste live in the header. */
+function HardwareOnlyActions({ narrow }: { narrow: boolean }) {
+  const t = useT();
+  const tab = useStore((s) => s.tab);
+  const setTab = useStore((s) => s.setTab);
+  const inSettings = tab === 'settings';
+  return (
+    <div data-nodrag className={cx('flex shrink-0 items-center', narrow ? 'gap-1.5' : 'gap-2.5')}>
+      <LanguageSwitch size="sm" />
+      <IconButton
+        label={inSettings ? t('Back to the hardware form') : t('Settings')}
+        tipAlign="right"
+        aria-pressed={inSettings}
+        onClick={() => setTab(inSettings ? 'hardware' : 'settings')}
+        className={cx(inSettings && '!bg-brand-50 !text-brand-700 dark:!bg-brand-400/15 dark:!text-brand-200')}
+      >
+        <SettingsIcon size={18} />
+      </IconButton>
+      {!narrow && (
+        <Button variant="primary" icon={<ClipboardPaste size={16} />} className="shrink-0" onClick={() => useStore.getState().setPasteOpen(true)}>
+          {t('Paste from ServiceNow')}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 /** Desktop/tablet: folds the section menu on the left away (and back). The choice is remembered. */
 function SidebarToggle() {
   const t = useT();
@@ -216,9 +243,9 @@ function Header({ controls, authorized }: { controls: WindowControls; authorized
         narrow ? 'h-14 gap-2 px-3 pt-[env(safe-area-inset-top)]' : 'h-[60px] gap-3 px-4',
       )}
     >
-      {authorized && controls.width >= 768 && <SidebarToggle />}
+      {authorized && controls.width >= 768 && !hardwareOnly() && <SidebarToggle />}
       <Brand small={narrow} />
-      {authorized && (
+      {authorized && !hardwareOnly() && (
         <div className="ml-3 hidden min-w-0 items-center gap-2 sm:flex">
           {number ? (
             <Badge tone="blue" icon={<Ticket size={13} />} className="!px-3 !py-1 !text-[13px]">
@@ -237,7 +264,7 @@ function Header({ controls, authorized }: { controls: WindowControls; authorized
           {t('Bookmark update available')}
         </Badge>
       )}
-      {authorized && tab !== 'hardware' && !narrow && (
+      {authorized && tab !== 'hardware' && !narrow && !hardwareOnly() && (
         <Tooltip label={completion.missing.length ? `${t('Still to do')}: ${completion.missing.map((m) => t(m)).join(', ')}` : t('Everything is filled in')} align="right">
           <span className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-ink-50 dark:hover:bg-ink-850" tabIndex={0}>
             <ProgressRing pct={completion.pct} />
@@ -245,12 +272,16 @@ function Header({ controls, authorized }: { controls: WindowControls; authorized
           </span>
         </Tooltip>
       )}
-      {!narrow && (
-        <div data-nodrag className="hidden xl:block">
-          <LanguageSwitch size="sm" />
-        </div>
+      {hardwareOnly() ? (
+        <HardwareOnlyActions narrow={narrow} />
+      ) : (
+        !narrow && (
+          <div data-nodrag className="hidden xl:block">
+            <LanguageSwitch size="sm" />
+          </div>
+        )
       )}
-      {isStandalone() ? (
+      {hardwareOnly() ? null : isStandalone() ? (
         <Button
           variant="primary"
           size={narrow ? 'sm' : 'md'}
@@ -348,6 +379,19 @@ function Body({ width }: { width: number }) {
     hardware: <HardwareFormsTab />,
     settings: <SettingsTab />,
   }[tab];
+  if (hardwareOnly())
+    return (
+      <main key={tab} className={cx('min-h-0 min-w-0 flex-1 animate-tk-rise overflow-y-auto overflow-x-hidden bg-ink-50 dark:bg-ink-950', mobile ? 'px-4 pb-6 pt-5' : 'px-5 py-6 lg:px-7')}>
+        <div className={cx('mx-auto', tab === 'settings' ? 'max-w-[760px]' : 'max-w-[1440px]')}>
+          {tab === 'settings' && (
+            <Button variant="ghost" size="sm" icon={<ArrowLeft size={15} />} className="-ml-2 mb-3" onClick={() => setTab('hardware')}>
+              {t('Back to the hardware form')}
+            </Button>
+          )}
+          {tab === 'settings' ? <SettingsTab /> : <HardwareFormsTab />}
+        </div>
+      </main>
+    );
   if (mobile)
     return (
       <div className="flex min-h-0 flex-1 flex-col">

@@ -5,6 +5,7 @@ import { storage } from '../core/storage';
 import { useT } from '../i18n';
 import { useHw } from '../state/hwStore';
 import { useStore } from '../state/store';
+import { hardwareOnly } from '../env';
 import { Button, cx, Field, Input, Modal, Notice, TextArea } from './components/ui';
 
 type Stage = 'record' | 'user' | 'devices';
@@ -89,10 +90,11 @@ export function PasteDialog() {
     importFromPaste(data);
     setTicket(data);
     toast('success', 'Filled in from ServiceNow', data.fields.number || data.user?.name || '');
+    if (hardwareOnly() && tab !== 'hardware') useStore.getState().setTab('hardware');
 
     const needUser = stage === 'record' && data.userSysId && host && !data.user?.email && !data.user?.userName;
     if (needUser) return setStage('user');
-    if (tab === 'hardware' && data.userSysId && host && stage !== 'devices' && !data.currentDevice) return setStage('devices');
+    if ((tab === 'hardware' || hardwareOnly()) && data.userSysId && host && stage !== 'devices' && !data.currentDevice) return setStage('devices');
     close();
   };
 

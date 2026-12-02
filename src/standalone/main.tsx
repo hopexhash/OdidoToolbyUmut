@@ -9,14 +9,18 @@ import '@fontsource/poppins/500.css';
 import '@fontsource/poppins/600.css';
 import '@fontsource/poppins/700.css';
 import '../toolkit/toolkit.css';
-import { setStandalone } from '../toolkit/env';
+import { hardwareOnly, setHardwareOnly, setStandalone } from '../toolkit/env';
 import { useStore, TAB_IDS, type TabId } from '../toolkit/state/store';
 import { App } from '../toolkit/ui/App';
 
 setStandalone(true);
+// hardware.html: only the hardware form (app.html keeps the full toolkit).
+setHardwareOnly(document.documentElement.dataset.mode === 'hardware');
 document.body.style.margin = '0';
 // ?section=hardware opens a section directly (handy as a separate favorite).
 const section = new URLSearchParams(location.search).get('section');
 if (section && TAB_IDS.includes(section as TabId)) useStore.getState().setTab(section as TabId);
+// Hardware-only page: always start on the form.
+if (hardwareOnly() && section !== 'settings') useStore.getState().setTab('hardware');
 
 createRoot(document.getElementById('root')!).render(<App />);

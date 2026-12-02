@@ -10,7 +10,7 @@ import { getBoot, VERSION } from '../../boot';
 import { useT } from '../../i18n';
 import { useStore } from '../../state/store';
 import { Badge, Button, Card, cx, Disclosure, Dropdown, Empty, Field, Input, Notice, SectionHeader, Switch, TextArea } from '../components/ui';
-import { isStandalone } from '../../env';
+import { hardwareOnly, isStandalone } from '../../env';
 import { ThemeSwitch } from '../ThemeSwitch';
 
 type Section = 'general' | 'servicenow' | 'ai' | 'history' | 'data' | 'about';
@@ -30,7 +30,7 @@ export function SettingsTab() {
   const t = useT();
   const [section, setSection] = useState<Section>(() => {
     const s = storage.session.get<Section>('settingsSection', 'general');
-    return SECTIONS.some((x) => x.id === s) ? s : 'general';
+    return SECTIONS.some((x) => x.id === s) && !(hardwareOnly() && (s === 'ai' || s === 'history')) ? s : 'general';
   });
   const pick = (s: Section) => {
     setSection(s);
@@ -40,7 +40,7 @@ export function SettingsTab() {
     <div>
       <SectionHeader title={t('Settings')} description={t('Personalise the toolkit. Changes are saved automatically.')} />
       <div className="mb-6 flex flex-wrap gap-1 rounded-2xl bg-ink-100 p-1 dark:bg-ink-850" role="tablist">
-        {SECTIONS.filter((s) => !(isStandalone() && s.id === 'servicenow')).map((s) => (
+        {SECTIONS.filter((s) => !(isStandalone() && s.id === 'servicenow') && !(hardwareOnly() && (s.id === 'ai' || s.id === 'history'))).map((s) => (
           <button
             key={s.id}
             type="button"
@@ -74,6 +74,13 @@ function General() {
   const { settings: s, updateSettings: u, snapshot } = useStore();
   return (
     <>
+      {hardwareOnly() ? (
+        <Card title={t('About you')} icon={<User size={18} />} description={t('Your name is printed on the form as the Odido representative.')}>
+          <Field label={t('Your name')}>
+            <Input value={s.technicianName} onChange={(e) => u({ technicianName: e.target.value })} />
+          </Field>
+        </Card>
+      ) : (
       <Card title={t('About you')} icon={<User size={18} />} description={t('Used to sign your notes and replies.')}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t('Your name')} help={!s.technicianName && snapshot?.sessionUser ? t('Empty = your ServiceNow name ({name})', { name: snapshot.sessionUser }) : undefined}>
@@ -87,20 +94,25 @@ function General() {
           <TextArea rows={2} value={s.signature} onChange={(e) => u({ signature: e.target.value })} />
         </Field>
       </Card>
+      )}
       <Card title={t('Language & appearance')} icon={<Palette size={18} />}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t('Toolkit language')}>
             <Dropdown ariaLabel={t('Toolkit language')} value={s.uiLanguage} onChange={(v) => u({ uiLanguage: v as Settings['uiLanguage'] })} options={[{ value: 'nl', label: 'Nederlands' }, { value: 'en', label: 'English' }]} />
           </Field>
+{!hardwareOnly() && (
           <Field label={t('Default language for replies to users')}>
             <Dropdown value={s.language} onChange={(v) => u({ language: v as Settings['language'] })} options={[{ value: 'nl', label: 'Nederlands' }, { value: 'en', label: 'English' }]} />
           </Field>
+          )}
           <Field label={t('Theme')} help={t('System follows the light or dark setting of your device.')}>
             <ThemeSwitch />
           </Field>
+{!hardwareOnly() && (
           <Field label={t('Date format')}>
             <Dropdown value={s.dateFormat} onChange={(v) => u({ dateFormat: v as Settings['dateFormat'] })} options={['dd-MM-yyyy', 'dd/MM/yyyy', 'yyyy-MM-dd', 'MM/dd/yyyy'].map((f) => ({ value: f, label: f }))} />
           </Field>
+          )}
         </div>
       </Card>
     </>
