@@ -212,7 +212,7 @@ export function drawHardwareForm(p: Painter, f: HwForm, m: Measure) {
       p.text(v.s, x + 10, yy + 28, v.size, 'r', c.fg);
     }
   });
-  y += fh * 2 + 7 + 26;
+  y += fh * 2 + 7 + 20;
 
   // ── Request type ───────────────────────────────────────
   sectionLabel(p, 'Request type', L, y, c, m, R);
@@ -229,7 +229,7 @@ export function drawHardwareForm(p: Painter, f: HwForm, m: Measure) {
     const lbl = fit(t.label, tw - 34, 9.4, on ? 'b' : 'r', m);
     p.text(lbl.s, x + 26, y + 18.6, lbl.size, on ? 'b' : 'r', c.fg);
   });
-  y += 30 + 16;
+  y += 30 + 12;
   for (const line of wrap(`${DOC.typeNote} ${DOC.continuation}`, W, 8.2, 'r', m)) {
     p.text(line, L, y, 8.2, 'r', c.muted);
     y += 10.5;
@@ -238,7 +238,7 @@ export function drawHardwareForm(p: Painter, f: HwForm, m: Measure) {
   p.roundRect(L, y, W, 22, 6, { fill: c.amberTint });
   p.rect(L, y, 3, 22, { fill: c.amber });
   p.text(DOC.pleaseNote, L + 12, y + 14.2, 8.8, 'b', c.fg);
-  y += 22 + 20;
+  y += 22 + 15;
 
   // ── Hardware + swap cause ─────────────────────────────
   const hw = 236;
@@ -280,7 +280,7 @@ export function drawHardwareForm(p: Painter, f: HwForm, m: Measure) {
   } else {
     p.line(sx + 12, ry + 1, sx + sw - 12, ry + 1, swap ? mix(c.red, c.redTint, 0.55) : c.line, 0.7, [2, 2]);
   }
-  y += ph + 22;
+  y += ph + 16;
 
   // ── Signatures ─────────────────────────────────────────
   sectionLabel(p, 'Signatures', L, y, c, m, R);
@@ -304,7 +304,7 @@ export function drawHardwareForm(p: Painter, f: HwForm, m: Measure) {
     const sig = name ? `${name} — signature` : 'Name and signature';
     p.text(sig, x + 12, y + bh - 5.5, 6.8, 'r', c.muted);
   });
-  y += bh + 20;
+  y += bh + 15;
 
   // ── Conditions (two columns) ───────────────────────────
   sectionLabel(p, DOC.conditionsTitle.replace(/:$/, ''), L, y, c, m, R);
@@ -317,7 +317,7 @@ export function drawHardwareForm(p: Painter, f: HwForm, m: Measure) {
   let size = 6.9;
   let lh = 8.3;
   let cols: Line[][] = [];
-  for (const [sz, h] of [[6.9, 8.3], [6.7, 8.0], [6.5, 7.75], [6.3, 7.5], [6.1, 7.25]] as const) {
+  for (const [sz, h] of [[6.9, 8.3], [6.7, 8.0], [6.5, 7.75], [6.3, 7.5], [6.1, 7.25], [5.9, 7.0]] as const) {
     size = sz;
     lh = h;
     const lines: Line[] = [];

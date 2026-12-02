@@ -122,6 +122,12 @@ export const DOC = {
         'In the event of damage to or loss/theft of the device or accessories which is attributable to the employee, ODIDO is entitled to claim the cost of the damage or loss/theft from the employee (which cost will be deducted from the user’s salary or invoice in case of a contractor). In case of theft or loss, the user must personally hand in an official police report to a staff member of the ODIDO Business Security.',
       ],
     },
+    {
+      title: 'Article 4',
+      text: [
+        'User is obliged to follow the instructions of ODIDO and the points stated in this agreement. Installing illegal software, hacking tools or other software which is not supported by ODIDO is strictly prohibited. Saving non business related music, photos or video files and erotic or pornographic material is not allowed. The user is familiar with the current user policies regarding computers within ODIDO and the ODIDO Code of Conduct (as published on the ODIDO intranet site). ODIDO is authorized to unilaterally change the conditions of this agreement if the company interest of ODIDO justifies this decision.',
+      ],
+    },
   ],
 };
 

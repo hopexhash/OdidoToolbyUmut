@@ -100,3 +100,24 @@ describe('SharePoint laptop list', () => {
     expect(findLaptops(l, { id: 'ID022222' })[0].device).toBe('OLT-AAA111');
   });
 });
+
+import { drawHardwareForm, fontMeasure, PAGE_H, type Painter } from '../../src/toolkit/core/hardware/layout';
+import { DOC } from '../../src/toolkit/core/hardware/model';
+
+describe('PDF layout', () => {
+  it('fits all articles on one A4 page without running into the footer', () => {
+    const texts: { s: string; y: number }[] = [];
+    const noop = () => {};
+    const p: Painter = { background: noop, rect: noop, roundRect: noop, line: noop, mark: noop, logo: noop, text: (s, _x, y) => texts.push({ s, y }) };
+    const f = { ...emptyForm('2026-12-02', 'Umut Tester'), type: 'swap_defect' as const, name: 'Chloe Behr', reference: 'RITM0012345', reasonText: 'Battery swells' };
+    drawHardwareForm(p, f, fontMeasure());
+    const footerY = Math.max(...texts.filter((t) => t.s.startsWith('ODIDO Netherlands B.V. · Hardware asset form')).map((t) => t.y));
+    expect(footerY).toBeLessThan(PAGE_H);
+    for (const a of DOC.articles) expect(texts.some((t) => t.s === a.title)).toBe(true);
+    expect(DOC.articles.map((a) => a.title)).toEqual(['Article 1', 'Article 2', 'Article 3', 'Article 4']);
+    const body = texts.filter((t) => t.y < footerY - 2 && t.y > 0);
+    const lastArticleLine = Math.max(...texts.filter((t) => t.y < footerY - 2).map((t) => t.y));
+    expect(lastArticleLine).toBeLessThan(footerY - 12); // stays above the footer rule
+    expect(body.length).toBeGreaterThan(50);
+  });
+});
