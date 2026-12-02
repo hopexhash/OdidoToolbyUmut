@@ -145,6 +145,28 @@ for (const [name, w, h, touch] of SIZES) {
     }
     await page.setViewportSize({ width: w, height: h });
   }
+  // Wide screens: the preview is locked on the right and shows the whole page; "Generate PDF" stays in view bottom left
+  if (w >= 1366) {
+    await go('Hardware Forms');
+    for (const pos of ['top', 'middle', 'bottom']) {
+      const r = await page.evaluate((pos) => {
+        const main = document.querySelector('#root main');
+        main.scrollTop = pos === 'top' ? 0 : pos === 'middle' ? main.scrollHeight / 2 : main.scrollHeight;
+        return new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => {
+          const c = document.querySelector('#root canvas[aria-label="Preview"]').getBoundingClientRect();
+          const btns = [...document.querySelectorAll('#root main button')].filter((b) => /PDF/.test(b.textContent));
+          const b = btns[0].getBoundingClientRect();
+          const m = main.getBoundingClientRect();
+          res({ c: [c.top, c.bottom, c.left], b: [b.top, b.bottom, b.left, b.right], m: [m.top, m.bottom, m.left, m.right] });
+        })));
+      }, pos);
+      const [ct, cb, cl] = r.c, [bt, bb, bl, br] = r.b, [mt, mb, ml, mr] = r.m;
+      if (ct < mt - 1 || cb > mb + 1) problems.push(`${name} / hardware (${pos}): preview not fully visible (${Math.round(ct)}–${Math.round(cb)} in ${Math.round(mt)}–${Math.round(mb)})`);
+      if (bt < mt || bb > mb + 1) problems.push(`${name} / hardware (${pos}): Generate PDF not visible`);
+      if (br > ml + (mr - ml) * 0.62 || cl < ml + (mr - ml) * 0.4) problems.push(`${name} / hardware (${pos}): button should be left, preview right`);
+      if (pos === 'middle') await page.screenshot({ path: join(shots, `${LANG}-${name}-hardware-scrolled.png`) });
+    }
+  }
   // Desktop/tablet: the section menu on the left can be hidden and brought back; the choice survives a reload
   if (w >= 768) {
     const navCount = () => app.locator('nav[aria-label]').count();

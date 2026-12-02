@@ -40,7 +40,40 @@ function useWidth<T extends HTMLElement>() {
     setW(node.getBoundingClientRect().width);
     return () => ro.disconnect();
   }, [node]);
-  return [setNode, w] as const;
+  return [setNode, w, node] as const;
+}
+
+/** Tracks an element's width and height. */
+function useSize<T extends HTMLElement>() {
+  const [node, setNode] = useState<T | null>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    if (!node) return;
+    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
+    ro.observe(node);
+    const r = node.getBoundingClientRect();
+    setSize({ w: r.width, h: r.height });
+    return () => ro.disconnect();
+  }, [node]);
+  return [setNode, size] as const;
+}
+
+/** Visible height of the scrolling area the tab lives in (its <main>), minus its vertical padding. */
+function useScrollerHeight(node: HTMLElement | null) {
+  const [h, setH] = useState(0);
+  useLayoutEffect(() => {
+    const main = node?.closest('main');
+    if (!main) return;
+    const measure = () => {
+      const st = getComputedStyle(main);
+      setH(main.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom));
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(main);
+    measure();
+    return () => ro.disconnect();
+  }, [node]);
+  return h;
 }
 
 function useLogo() {
@@ -81,8 +114,10 @@ export function HardwareFormsTab() {
   const { form } = hw;
   const toast = useStore((s) => s.toast);
   const snapshotSysId = useStore((s) => s.snapshot?.sysId ?? null);
-  const [rootRef, rootW] = useWidth<HTMLDivElement>();
+  const [rootRef, rootW, rootNode] = useWidth<HTMLDivElement>();
   const [previewRef, previewW] = useWidth<HTMLDivElement>();
+  const [stageRef, stage] = useSize<HTMLDivElement>();
+  const mainH = useScrollerHeight(rootNode);
   const [enlarged, setEnlarged] = useState(false);
   const [busy, setBusy] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
@@ -195,32 +230,18 @@ export function HardwareFormsTab() {
   );
 
   const swap = isSwap(form.type);
-  const previewPanel = (
-    <div className={cx('space-y-4', wide && 'sticky top-0')}>
-      <div>
-        <Button variant="primary" size="lg" className="w-full" loading={busy} icon={<FileDown size={18} />} onClick={generate}>
+  const pdfButton = (
+    <>
+      <Button variant="primary" size="lg" className="w-full" loading={busy} icon={<FileDown size={18} />} onClick={generate}>
         {t('Generate PDF')}
       </Button>
-      <p className="truncate text-center text-[12px] text-ink-500" title={pdfFileName(form)}>
+      <p className="mt-1.5 truncate text-center text-[12px] text-ink-500" title={pdfFileName(form)}>
         {pdfFileName(form)}
       </p>
-      </div>
-      <section className="tk-card !p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <div>
-            <div className="text-[14px] font-semibold">{t('Preview')}</div>
-            <div className="text-[12px] text-ink-500">{t('Updates while you type')}</div>
-          </div>
-          <Tooltip label={t('Show larger')} align="right">
-            <button type="button" onClick={() => setEnlarged(true)} aria-label={t('Show larger')} className="rounded-lg p-2 text-ink-500 hover:bg-ink-100 hover:text-ink-900 dark:hover:bg-ink-800">
-              <Maximize2 size={16} />
-            </button>
-          </Tooltip>
-        </div>
-        <div ref={previewRef} className={cx('cursor-zoom-in', !wide && 'mx-auto max-w-[520px]')} onClick={() => setEnlarged(true)}>
-          {previewW > 0 && <Preview width={previewW} />}
-        </div>
-      </section>
+    </>
+  );
+  const issues = (
+    <>
       {showErrors && v.errors.length > 0 && (
         <Notice tone="red" icon={<XCircle size={16} />} title={t('Before you can generate the PDF')}>
           <ul className="list-disc pl-4">{v.errors.map((e) => <li key={e}>{t(e)}</li>)}</ul>
@@ -231,7 +252,31 @@ export function HardwareFormsTab() {
           <ul className="list-disc pl-4">{v.warnings.map((e) => <li key={e}>{t(e)}</li>)}</ul>
         </Notice>
       )}
-    </div>
+    </>
+  );
+  // Wide screens: the preview is locked on the right and always shows the whole A4 page, without scrolling.
+  const fitW = Math.max(0, Math.min(stage.w, (stage.h * PAGE_W) / PAGE_H));
+  const previewPanel = (
+    <section className="tk-card sticky top-0 flex flex-col !p-4" style={{ height: Math.max(420, mainH) }}>
+      <div className="mb-3 flex shrink-0 items-center justify-between">
+        <div>
+          <div className="text-[14px] font-semibold">{t('Preview')}</div>
+          <div className="text-[12px] text-ink-500">{t('Updates while you type')}</div>
+        </div>
+        <Tooltip label={t('Show larger')} align="right">
+          <button type="button" onClick={() => setEnlarged(true)} aria-label={t('Show larger')} className="rounded-lg p-2 text-ink-500 hover:bg-ink-100 hover:text-ink-900 dark:hover:bg-ink-800">
+            <Maximize2 size={16} />
+          </button>
+        </Tooltip>
+      </div>
+      <div ref={stageRef} className="flex min-h-0 flex-1 items-start justify-center">
+        {fitW > 0 && (
+          <div className="cursor-zoom-in" onClick={() => setEnlarged(true)}>
+            <Preview width={fitW} />
+          </div>
+        )}
+      </div>
+    </section>
   );
 
   const narrowPreview = (
@@ -261,8 +306,8 @@ export function HardwareFormsTab() {
     </div>
   );
 
-  return (
-    <div ref={rootRef} className="space-y-5">
+  const headerBlock = (
+    <>
       <SectionHeader
         title={t('Hardware Forms')}
         description={isStandalone() ? t('Paste a user or ticket from ServiceNow, check the form and download the PDF.') : t('Generate the Odido Hardware Asset Form from the record you have open in ServiceNow.')}
@@ -316,7 +361,9 @@ export function HardwareFormsTab() {
         </Notice>
       ))}
 
-      <div className={cx('gap-6', wide ? 'grid grid-cols-[minmax(0,1fr)_minmax(340px,46%)] items-start' : 'flex flex-col')}>
+    </>
+  );
+  const editorBlock = (
         <div className="min-w-0 space-y-5">
           <Card title={t('Form type')} icon={<Package size={18} />} description={t('This box is ticked on the form.')}>
             <div role="radiogroup" aria-label={t('Form type')} className={cx('grid gap-3', editorW >= 520 ? 'grid-cols-2' : 'grid-cols-1')}>
@@ -463,17 +510,31 @@ export function HardwareFormsTab() {
 
           <FormAppearance />
         </div>
-        {wide ? previewPanel : narrowPreview}
-      </div>
-      {!wide && (
-        <div className="mt-6">
-          <Button variant="primary" size="lg" className="w-full" loading={busy} icon={<FileDown size={18} />} onClick={generate}>
-            {t('Generate PDF')}
-          </Button>
-          <p className="mt-1.5 truncate text-center text-[12px] text-ink-500" title={pdfFileName(form)}>
-            {pdfFileName(form)}
-          </p>
-        </div>
+  );
+  return (
+    <div ref={rootRef} className={cx(wide ? 'grid grid-cols-[minmax(0,1fr)_minmax(340px,46%)] items-start gap-6' : 'space-y-5')}>
+      {wide ? (
+        <>
+          <div className="min-w-0 space-y-5">
+            {headerBlock}
+            {editorBlock}
+            {issues}
+            {/* Bottom left: always in view while you scroll through the form. */}
+            <div className="sticky -bottom-6 z-10 -mx-1 -mb-6 border-t border-ink-200/70 bg-ink-50/95 px-1 pb-8 pt-3 backdrop-blur dark:border-ink-800 dark:bg-ink-950/95">
+              {pdfButton}
+            </div>
+          </div>
+          {previewPanel}
+        </>
+      ) : (
+        <>
+          {headerBlock}
+          <div className="flex flex-col gap-6">
+            {editorBlock}
+            {narrowPreview}
+          </div>
+          <div className="mt-6">{pdfButton}</div>
+        </>
       )}
 
       {enlarged && (
