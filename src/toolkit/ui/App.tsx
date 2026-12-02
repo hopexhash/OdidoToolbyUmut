@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle, Check, CheckCircle2, ClipboardPen, FileText, Info, Maximize2, Minimize2, Minus, PhoneCall, RefreshCw,
-  Settings as SettingsIcon, Sparkles, Ticket, X, Laptop, Menu,
+  Settings as SettingsIcon, Sparkles, Ticket, X, Laptop, Menu, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { getBoot, VERSION } from '../boot';
 import { useT } from '../i18n';
@@ -186,6 +186,20 @@ function MiniBar({ controls }: { controls: WindowControls }) {
   );
 }
 
+/** Desktop/tablet: folds the section menu on the left away (and back). The choice is remembered. */
+function SidebarToggle() {
+  const t = useT();
+  const hidden = useStore((s) => s.settings.sidebarHidden);
+  const label = hidden ? t('Show menu') : t('Hide menu');
+  return (
+    <span data-nodrag className="-ml-1 shrink-0">
+      <IconButton label={label} tipAlign="left" aria-expanded={!hidden} onClick={() => useStore.getState().updateSettings({ sidebarHidden: !hidden })}>
+        {hidden ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
+      </IconButton>
+    </span>
+  );
+}
+
 function Header({ controls, authorized }: { controls: WindowControls; authorized: boolean }) {
   const t = useT();
   const { snapshot, scanning, rescan, tab } = useStore();
@@ -202,6 +216,7 @@ function Header({ controls, authorized }: { controls: WindowControls; authorized
         narrow ? 'h-14 gap-2 px-3 pt-[env(safe-area-inset-top)]' : 'h-[60px] gap-3 px-4',
       )}
     >
+      {authorized && controls.width >= 768 && <SidebarToggle />}
       <Brand small={narrow} />
       {authorized && (
         <div className="ml-3 hidden min-w-0 items-center gap-2 sm:flex">
@@ -320,6 +335,7 @@ function Body({ width }: { width: number }) {
   const lang = useStore((s) => s.settings.uiLanguage);
   const tab = useStore((s) => s.tab);
   const setTab = useStore((s) => s.setTab);
+  const sidebarHidden = useStore((s) => s.settings.sidebarHidden);
   const showOutputSide = width >= 1000;
   const labels = width >= 860;
   const mobile = width < 768;
@@ -347,9 +363,10 @@ function Body({ width }: { width: number }) {
     <div className="flex min-h-0 flex-1 flex-col">
       {tab !== 'hardware' && <Stepper compact={width < (lang === 'nl' ? 1320 : 1100)} />}
       <div className="flex min-h-0 flex-1">
+        {!sidebarHidden && (
         <nav
           aria-label={t('Sections')}
-          className={cx('flex shrink-0 flex-col gap-1 border-r border-ink-200/70 bg-white p-3 dark:border-ink-800 dark:bg-ink-925', labels ? 'w-[236px]' : 'w-[68px] items-center')}
+          className={cx('flex shrink-0 animate-tk-fade flex-col gap-1 border-r border-ink-200/70 bg-white p-3 dark:border-ink-800 dark:bg-ink-925', labels ? 'w-[236px]' : 'w-[68px] items-center')}
           data-nodrag
         >
           {!labels && (
@@ -403,6 +420,7 @@ function Body({ width }: { width: number }) {
             </div>
           )}
         </nav>
+        )}
         <div className={cx('flex min-h-0 min-w-0 flex-1', showOutputSide ? 'flex-row' : 'flex-col')}>
           <main key={tab} className="min-h-0 min-w-0 flex-1 animate-tk-rise overflow-y-auto overflow-x-hidden bg-ink-50 px-5 py-6 lg:px-7 dark:bg-ink-950">
             <div className={cx('mx-auto', tab === 'hardware' ? 'max-w-[1440px]' : 'max-w-[760px]')}>{content}</div>

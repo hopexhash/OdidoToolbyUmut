@@ -27,6 +27,8 @@ export interface Settings {
   /** Default language of customer-facing comments. */
   language: Lang;
   theme: Theme;
+  /** Desktop/tablet: the section menu on the left is folded away. */
+  sidebarHidden: boolean;
   dateFormat: DateFormat;
   /** Hostnames or wildcard patterns (*.service-now.com) the toolkit may run on. */
   allowedDomains: string[];
@@ -52,6 +54,7 @@ export const DEFAULT_SETTINGS: Settings = {
   signature: '',
   language: 'nl',
   theme: 'light',
+  sidebarHidden: false,
   dateFormat: 'dd-MM-yyyy',
   allowedDomains: [],
   useRestApi: true,

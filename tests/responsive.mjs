@@ -15,9 +15,9 @@ mkdirSync(shots, { recursive: true });
 const HOST = 'https://toolkit.test/itsm/';
 const LANG = process.env.TK_LANG === 'en' ? 'en' : 'nl';
 const L = {
-  nl: { paste: 'Plakken uit ServiceNow', pasted: 'Geplakte ServiceNow-gegevens', fill: 'Invullen', skip: 'Overslaan', load: 'Laptoplijst laden', more: 'Meer', cancel: 'Annuleren', pdf: 'PDF maken',
+  nl: { hide: 'Menu verbergen', show: 'Menu tonen', paste: 'Plakken uit ServiceNow', pasted: 'Geplakte ServiceNow-gegevens', fill: 'Invullen', skip: 'Overslaan', load: 'Laptoplijst laden', more: 'Meer', cancel: 'Annuleren', pdf: 'PDF maken',
         sections: { Ticket: 'Ticket', 'Contact User': 'Contact opnemen', 'Update Ticket': 'Ticket bijwerken', Templates: 'Sjablonen', 'AI Assistant': 'AI-assistent', 'Hardware Forms': 'Hardwareformulieren', Settings: 'Instellingen' } },
-  en: { paste: 'Paste from ServiceNow', pasted: 'Pasted ServiceNow data', fill: 'Fill in', skip: 'Skip', load: 'Load laptop list', more: 'More', cancel: 'Cancel', pdf: 'Generate PDF',
+  en: { hide: 'Hide menu', show: 'Show menu', paste: 'Paste from ServiceNow', pasted: 'Pasted ServiceNow data', fill: 'Fill in', skip: 'Skip', load: 'Load laptop list', more: 'More', cancel: 'Cancel', pdf: 'Generate PDF',
         sections: { Ticket: 'Ticket', 'Contact User': 'Contact User', 'Update Ticket': 'Update Ticket', Templates: 'Templates', 'AI Assistant': 'AI Assistant', 'Hardware Forms': 'Hardware Forms', Settings: 'Settings' } },
 }[LANG];
 
@@ -144,6 +144,22 @@ for (const [name, w, h, touch] of SIZES) {
       await page.waitForTimeout(250);
     }
     await page.setViewportSize({ width: w, height: h });
+  }
+  // Desktop/tablet: the section menu on the left can be hidden and brought back; the choice survives a reload
+  if (w >= 768) {
+    const navCount = () => app.locator('nav[aria-label]').count();
+    await app.getByRole('button', { name: L.hide }).click();
+    await page.waitForTimeout(250);
+    if ((await navCount()) !== 0) problems.push(`${name}: menu still visible after "${L.hide}"`);
+    (await overflowReport(page)).forEach((i) => problems.push(`${name} / menu hidden: ${i}`));
+    await page.screenshot({ path: join(shots, `${LANG}-${name}-menu-hidden.png`) });
+    await page.reload();
+    await app.getByRole('button', { name: L.show }).waitFor();
+    if ((await navCount()) !== 0) problems.push(`${name}: hidden menu came back after reload`);
+    await app.getByRole('button', { name: L.show }).click();
+    await page.waitForTimeout(250);
+    if ((await navCount()) !== 1) problems.push(`${name}: menu did not come back after "${L.show}"`);
+    await go('Hardware Forms');
   }
   // Paste dialog + enlarged preview
   await go('Hardware Forms');

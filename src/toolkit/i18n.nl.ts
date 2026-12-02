@@ -549,6 +549,8 @@ export const NL: Record<string, string> = {
   'e.g. RITM0012345': 'bijv. RITM0012345',
   'Devices': 'Apparaten',
   'Current device': 'Huidig apparaat',
+  'Show menu': 'Menu tonen',
+  'Hide menu': 'Menu verbergen',
   'Phone number (optional)': 'Telefoonnummer (optioneel)',
   'ServiceNow reference': 'ServiceNow-referentie',
   'Not needed for a leaver': 'Niet nodig bij een leaver',
