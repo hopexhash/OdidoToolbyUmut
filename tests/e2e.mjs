@@ -498,8 +498,21 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
   await app.getByRole('textbox', { name: 'ServiceNow address' }).fill(`${SN}/sc_req_item.do?sys_id=${RITM_ID}`);
   await dropFile(await download(await app.getByRole('link', { name: 'Download from ServiceNow' }).getAttribute('href')));
   await dropFile(await download(await app.getByRole('link', { name: 'Download employee details' }).getAttribute('href')));
-  await dropFile(await download(await app.getByRole('link', { name: 'Download devices' }).getAttribute('href')));
   await page.waitForTimeout(400);
+  check('standalone: no "Download devices / assets" step any more', !(await app.textContent()).match(/Download devices|Download assets/));
+  // "Check in SharePoint" opens the laptop list in a new tab; coming back asks for the device name
+  await ctx.route('https://tmnlso.sharepoint.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>CMDB-Laptops</title>SharePoint' }));
+  const [sp] = await Promise.all([ctx.waitForEvent('page'), app.getByRole('button', { name: 'Check in SharePoint' }).click()]);
+  await sp.waitForLoadState().catch(() => {});
+  check('standalone: "Check in SharePoint" opens the CMDB-Laptops list', sp.url().startsWith('https://tmnlso.sharepoint.com/sites/OSSteam326/Lists/CMDBLaptops/AllItems.aspx'), sp.url());
+  await sp.close();
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await app.getByRole('textbox', { name: 'Device name' }).waitFor({ timeout: 3000 });
+  check('standalone: back from SharePoint → asks for the device name', true);
+  await page.screenshot({ path: join(shots, '12b-device-prompt.png') });
+  await app.getByRole('textbox', { name: 'Device name' }).fill('  OLTfg1rj64 ');
+  await app.getByRole('textbox', { name: 'Device name' }).press('Enter');
   const hv = async (label) => (/device/i.test(label) ? app.getByRole('combobox', { name: label, exact: true }) : app.getByRole('textbox', { name: label, exact: true })).inputValue();
   check('standalone: hardware form filled (name, ID, ticket, device)', (await hv('Employee name')) === 'Chloe Behr' && (await hv('Employee ID')) === 'ID080474' && (await hv('ServiceNow reference')) === 'RITM0012345' && (await hv('Current device')) === 'OLTfg1rj64', `${await hv('Employee ID')} / ${await hv('Current device')}`);
   await app.getByRole('radio', { name: 'Leaver' }).click();
@@ -514,20 +527,6 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
   await app.getByRole('button', { name: 'Fill in', exact: true }).click();
   await page.waitForTimeout(300);
   check('standalone: user record pasted from the XML viewer', (await hv('Employee name')) === 'Peter Janse' && (await hv('Employee ID')) === 'ID070001');
-  // Current laptop: offered right away; computers list is empty → assets export
-  const assets = await app.getByRole('link', { name: 'Download assets' }).getAttribute('href');
-  check('standalone: devices step offered after a user record', assets.includes('alm_asset_list.do?XML') && assets.includes('7f621998db2073003ef1e0a1ca961937'));
-  await dropFile(await download(await app.getByRole('link', { name: 'Download devices' }).getAttribute('href')));
-  await app.locator('text=This list is empty').waitFor({ timeout: 3000 });
-  check('standalone: empty device list (<xml/>) gives a clear message', true);
-  await dropFile(await download(assets));
-  await page.waitForTimeout(300);
-  check('standalone: current laptop found via the asset export', (await hv('Current device')) === 'OLTpj7k2m1', await hv('Current device'));
-  if (await app.getByRole('button', { name: 'Skip' }).isVisible().catch(() => false)) await app.getByRole('button', { name: 'Skip' }).click();
-  // "Find current laptop" button reopens the devices step for the remembered employee
-  await app.getByRole('button', { name: 'Find current laptop' }).click();
-  check('standalone: "Find current laptop" button opens the devices step', await app.getByRole('link', { name: 'Download assets' }).waitFor({ timeout: 3000 }).then(() => true, () => false));
-  await app.getByRole('button', { name: 'Skip' }).click();
   // Laptop name in copied page text
   await app.getByRole('button', { name: 'Paste from ServiceNow' }).nth(1).click();
   await app.getByRole('textbox', { name: 'Pasted ServiceNow data' }).fill('First name\nPeter\nLast name\nJanse\nEmployee number\nID090403\nEmail\npeter.janse@odido.nl\nAssets\nOLTpj7k2m1 HP EliteBook 840 G10');

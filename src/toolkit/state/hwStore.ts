@@ -58,7 +58,12 @@ const repName = () => {
   const s = useStore.getState();
   return s.settings.technicianName || s.snapshot?.sessionUser || '';
 };
-const loadPrefs = (): Prefs => ({ location: 'The Hague', theme: 'light', logo: null, devicePrefixes: ['OLT'], laptopListUrl: '', ...storage.get<Partial<Prefs>>('hw.prefs', {}) });
+/** Odido's CMDB-Laptops list in SharePoint (opened by "Check in SharePoint"). */
+export const DEFAULT_LAPTOP_LIST_URL = 'https://tmnlso.sharepoint.com/sites/OSSteam326/Lists/CMDBLaptops/AllItems.aspx?e=XbgPNp&CID=982413a2-f05b-e000-c7e3-db28faf9c2b0&cidOR=SPO';
+const loadPrefs = (): Prefs => {
+  const p: Prefs = { location: 'The Hague', theme: 'light', logo: null, devicePrefixes: ['OLT'], laptopListUrl: '', ...storage.get<Partial<Prefs>>('hw.prefs', {}) };
+  return { ...p, laptopListUrl: p.laptopListUrl || DEFAULT_LAPTOP_LIST_URL };
+};
 const fresh = (prefs: Prefs): HwForm => ({ ...emptyForm(today(), repName()), location: prefs.location, theme: prefs.theme });
 
 export const useHw = create<HwState>((set, get) => {

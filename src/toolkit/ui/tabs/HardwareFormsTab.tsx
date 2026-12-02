@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle, ArrowUpCircle, Check, CheckCircle2, CloudDownload, Download, Eraser, FileDown, ImagePlus, Laptop, Maximize2, MapPin, Package, PackageCheck, PenLine,
-  RefreshCw, Search, Trash2, Database, ExternalLink, Upload, User, UserMinus, UserPlus, Wrench, XCircle,
+  RefreshCw, Trash2, Database, ExternalLink, Upload, User, UserMinus, UserPlus, Wrench, XCircle,
 } from 'lucide-react';
 import { renderLogo } from '../../core/hardware/logo';
 import { buildLaptopList, findLaptops } from '../../core/hardware/laptopList';
@@ -10,7 +10,7 @@ import { askWhereToSave, buildHardwarePdf, canAskWhereToSave, downloadPdf, saveP
 import { previewFontsReady, renderPreview } from '../../core/hardware/render';
 import { PAGE_H, PAGE_W } from '../../core/hardware/layout';
 import { useT } from '../../i18n';
-import { useHw } from '../../state/hwStore';
+import { DEFAULT_LAPTOP_LIST_URL, useHw } from '../../state/hwStore';
 import { useStore } from '../../state/store';
 import { Badge, Button, Card, cx, Disclosure, Field, FlushCards, Input, Modal, Notice, Pill, SectionHeader, TextArea, Tooltip } from '../components/ui';
 import { hardwareOnly, isStandalone } from '../../env';
@@ -211,6 +211,28 @@ export function HardwareFormsTab() {
       setBusy(false);
     }
   };
+
+  // "Check in SharePoint": open the laptop list in a new tab; when you come back, ask for the device name.
+  const [askDevice, setAskDevice] = useState(false);
+  const waitingForSharePoint = useRef(false);
+  const checkInSharePoint = () => {
+    waitingForSharePoint.current = true;
+    window.open(hw.prefs.laptopListUrl || DEFAULT_LAPTOP_LIST_URL, '_blank', 'noopener');
+  };
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState === 'visible' && waitingForSharePoint.current) {
+        waitingForSharePoint.current = false;
+        setAskDevice(true);
+      }
+    };
+    window.addEventListener('focus', back);
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      window.removeEventListener('focus', back);
+      document.removeEventListener('visibilitychange', back);
+    };
+  }, []);
 
   const sn = (k: HwField) => !!form.fromServiceNow[k];
   const laptopHits = useMemo(() => findLaptops(hw.laptops, { id: form.employeeId, email: form.email, name: form.name }), [hw.laptops, form.employeeId, form.email, form.name]);
@@ -489,11 +511,9 @@ export function HardwareFormsTab() {
             title={t('Devices')}
             icon={<Laptop size={18} />}
             actions={
-              isStandalone() ? (
-                <Button size="sm" variant={form.currentDevice ? 'ghost' : 'secondary'} icon={<Search size={14} />} onClick={() => useStore.getState().setPasteOpen(true, 'devices')}>
-                  {t('Find current laptop')}
-                </Button>
-              ) : undefined
+              <Button size="sm" variant={form.currentDevice ? 'ghost' : 'secondary'} icon={<ExternalLink size={14} />} onClick={checkInSharePoint}>
+                {t('Check in SharePoint')}
+              </Button>
             }
           >
             <div className={cx('grid grid-cols-1 gap-4', twoCol && 'grid-cols-2')}>
@@ -626,6 +646,8 @@ export function HardwareFormsTab() {
         </>
       )}
 
+      {askDevice && <DevicePrompt initial={form.currentDevice} onClose={() => setAskDevice(false)} onSave={(v) => (hw.setField('currentDevice', v), setAskDevice(false), toast('success', 'Current device filled in', v))} onReopen={checkInSharePoint} />}
+
       {enlarged && (
         <Modal open size="xl" onClose={() => setEnlarged(false)} title={t('Preview')} description={pdfFileName(form)} footer={
           <Button variant="primary" loading={busy} icon={<Download size={16} />} onClick={generate}>
@@ -697,6 +719,61 @@ function FormAppearance() {
 }
 
 const DAY = 24 * 3600 * 1000;
+
+/** Asked when you come back from the SharePoint laptop list: type or paste the device name. */
+function DevicePrompt({ initial, onSave, onClose, onReopen }: { initial: string; onSave: (v: string) => void; onClose: () => void; onReopen: () => void }) {
+  const t = useT();
+  const [v, setV] = useState(initial);
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const id = setTimeout(() => ref.current?.focus(), 60);
+    return () => clearTimeout(id);
+  }, []);
+  const clean = v.replace(/\s+/g, ' ').trim();
+  const paste = async () => {
+    try {
+      setV((await navigator.clipboard.readText()).trim());
+    } catch {
+      ref.current?.focus();
+    }
+  };
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={t('What is the device name?')}
+      description={t('Type or paste the laptop name you found in SharePoint, e.g. OLT-753X362.')}
+      footer={
+        <>
+          <Button onClick={onClose}>{t('Cancel')}</Button>
+          <Button variant="primary" icon={<CheckCircle2 size={16} />} disabled={!clean} onClick={() => onSave(clean)}>
+            {t('Use as current device')}
+          </Button>
+        </>
+      }
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (clean) onSave(clean);
+        }}
+        className="space-y-3"
+      >
+        <Field label={t('Current device')}>
+          <div className="flex gap-2">
+            <Input ref={ref} value={v} onChange={(e) => setV(e.target.value)} placeholder="OLT-…" aria-label={t('Device name')} autoComplete="off" spellCheck={false} />
+            <Button variant="secondary" icon={<ClipboardPaste size={15} />} onClick={paste}>
+              {t('Paste')}
+            </Button>
+          </div>
+        </Field>
+        <button type="button" onClick={onReopen} className="inline-flex items-center gap-1.5 text-help font-medium text-brand-700 hover:underline dark:text-brand-300">
+          <ExternalLink size={13} /> {t('Open SharePoint again')}
+        </button>
+      </form>
+    </Modal>
+  );
+}
 
 /** Odido's own laptop CMDB (SharePoint list), loaded as CSV and searched automatically. */
 function LaptopListPanel({ hits }: { hits: import('../../core/hardware/laptopList').LaptopEntry[] }) {

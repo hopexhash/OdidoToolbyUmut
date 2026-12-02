@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Boxes, CheckCircle2, ClipboardPaste, Download, FileUp, Info, Laptop, Link2, User } from 'lucide-react';
-import { buildAssetsLink, buildDataLink, buildDevicesLink, buildUserLink, isEmptyExport, mergeUser, parsePasted, type PastedData } from '../core/paste';
+import { CheckCircle2, ClipboardPaste, Download, FileUp, Info, Link2, User } from 'lucide-react';
+import { buildDataLink, buildUserLink, isEmptyExport, mergeUser, parsePasted, type PastedData } from '../core/paste';
 import { storage } from '../core/storage';
 import { useT } from '../i18n';
 import { useHw } from '../state/hwStore';
@@ -8,19 +8,18 @@ import { useStore } from '../state/store';
 import { hardwareOnly } from '../env';
 import { Button, cx, Field, Input, Modal, Notice, TextArea } from './components/ui';
 
-type Stage = 'record' | 'user' | 'devices';
+type Stage = 'record' | 'user';
 
 /**
  * Standalone mode: brings ServiceNow data into the toolkit without bookmarklets.
  * Uses ServiceNow's built-in XML export with the technician's normal login:
  *   record  → the ticket or user (from its address)
  *   user    → the employee's details (email, ID) when a ticket was imported
- *   devices → the employee's computers (Hardware Forms, optional)
  * The downloaded file is dropped in, or its text pasted.
  */
 export function PasteDialog() {
   const t = useT();
-  const { pasteOpen, pasteStage, setPasteOpen, loadPasted, toast, tab } = useStore();
+  const { pasteOpen, setPasteOpen, loadPasted, toast, tab } = useStore();
   const importFromPaste = useHw((s) => s.importFromPaste);
   const userRef = useHw((s) => s.userRef);
   const setUserRef = useHw((s) => s.setUserRef);
@@ -35,14 +34,10 @@ export function PasteDialog() {
   const link = useMemo(() => buildDataLink(url), [url]);
   const host = link?.host || userRef?.host || storage.get<string>('paste.host', '');
   useEffect(() => {
-    if (pasteOpen) setStage(pasteStage);
-  }, [pasteOpen, pasteStage]);
+    if (pasteOpen) setStage('record');
+  }, [pasteOpen]);
 
-  // The employee whose devices we fetch: from this dialog, or remembered from an earlier import.
-  const employee = ticket?.userSysId && host ? { host, sysId: ticket.userSysId } : stage === 'devices' && link?.table === 'sys_user' ? { host: link.host, sysId: link.sysId } : userRef;
-  const stepLink =
-    stage === 'record' ? link?.url : stage === 'user' && ticket?.userSysId && host ? buildUserLink(host, ticket.userSysId) : stage === 'devices' && employee ? buildDevicesLink(employee.host, employee.sysId) : '';
-  const assetsLink = stage === 'devices' && employee ? buildAssetsLink(employee.host, employee.sysId) : '';
+  const stepLink = stage === 'record' ? link?.url : ticket?.userSysId && host ? buildUserLink(host, ticket.userSysId) : '';
 
   const reset = () => {
     setText('');
@@ -58,11 +53,7 @@ export function PasteDialog() {
   const apply = (input = text) => {
     if (isEmptyExport(input)) {
       setText('');
-      setError(
-        stage === 'devices'
-          ? t('This list is empty: no devices are linked to this employee there. Try the other download button, or type the laptop name yourself.')
-          : t('ServiceNow returned an empty list. Check that you copied the right address.'),
-      );
+      setError(t('ServiceNow returned an empty list. Check that you copied the right address.'));
       return;
     }
     const p = parsePasted(input, { devicePrefixes: prefixes });
@@ -94,7 +85,6 @@ export function PasteDialog() {
 
     const needUser = stage === 'record' && data.userSysId && host && !data.user?.email && !data.user?.userName;
     if (needUser) return setStage('user');
-    if ((tab === 'hardware' || hardwareOnly()) && data.userSysId && host && stage !== 'devices' && !data.currentDevice) return setStage('devices');
     close();
   };
 
@@ -116,7 +106,6 @@ export function PasteDialog() {
   const stageInfo: Record<Stage, { title: string; button: string; icon: JSX.Element }> = {
     record: { title: 'Download the record from ServiceNow', button: 'Download from ServiceNow', icon: <Download size={15} /> },
     user: { title: 'Now get the employee’s details', button: 'Download employee details', icon: <User size={15} /> },
-    devices: { title: 'Optional: get the employee’s devices', button: 'Download devices', icon: <Laptop size={15} /> },
   };
   const info = stageInfo[stage];
 
@@ -129,7 +118,7 @@ export function PasteDialog() {
       description={t('Bring a ticket or user from ServiceNow into the toolkit — with your own ServiceNow login.')}
       footer={
         <>
-          <Button onClick={close}>{stage === 'record' ? t('Cancel') : stage === 'devices' ? t('Skip') : t('Done')}</Button>
+          <Button onClick={close}>{stage === 'record' ? t('Cancel') : t('Done')}</Button>
           <Button variant="primary" icon={<CheckCircle2 size={16} />} disabled={!text.trim()} onClick={() => apply()}>
             {t('Fill in')}
           </Button>
@@ -137,11 +126,11 @@ export function PasteDialog() {
       }
     >
       <div className="space-y-6">
-        {(stage === 'record' || (stage === 'devices' && !employee)) && (
+        {stage === 'record' && (
           <section>
             <div className="mb-2 flex items-center gap-2 text-control font-semibold">
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-help text-white">1</span>
-              {stage === 'devices' ? t('Copy the address of the employee (user page) in ServiceNow') : t('Copy the address of the ticket or user in ServiceNow')}
+              {t('Copy the address of the ticket or user in ServiceNow')}
             </div>
             <Field label={t('ServiceNow address')} help={t('Click the address bar in your ServiceNow tab, press Ctrl+C and paste it here.')}>
               <div className="relative">
@@ -154,7 +143,7 @@ export function PasteDialog() {
         )}
         {stage !== 'record' && ticket && (
           <Notice tone="green" icon={<CheckCircle2 size={16} />} title={t('Filled in from {record}', { record: ticket?.fields.number || ticket?.user?.name || '' })}>
-            {stage === 'user' ? t('One more step to add the employee’s email and ID.') : t('Add the employee’s devices, or click Skip.')}
+            {t('One more step to add the employee’s email and ID.')}
           </Notice>
         )}
 
@@ -172,19 +161,8 @@ export function PasteDialog() {
             >
               {info.icon} {t(info.button)}
             </a>
-            {assetsLink && (
-              <a
-                href={assetsLink}
-                target="_blank"
-                rel="noreferrer"
-                className="ml-2 inline-flex h-10 items-center gap-2 rounded-[10px] border border-ink-200 bg-white px-4 text-body font-medium text-ink-800 transition hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-800 dark:text-ink-100"
-              >
-                <Boxes size={15} /> {t('Download assets')}
-              </a>
-            )}
             <p className="tk-help">
               {t('ServiceNow opens with your own login and gives you a small file. Drag that file into the box below (or open it, press Ctrl+A, Ctrl+C and paste it).')}
-              {assetsLink && ` ${t('No laptop in the first file? Try "Download assets" — some organisations register laptops as assets.')}`}
             </p>
           </section>
         )}
