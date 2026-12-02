@@ -76,6 +76,16 @@ function useScrollerHeight(node: HTMLElement | null) {
   return h;
 }
 
+function useViewportWidth() {
+  const [w, setW] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const on = () => setW(window.innerWidth);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return w;
+}
+
 function useLogo() {
   const logo = useHw((s) => s.prefs.logo);
   const [cv, setCv] = useState<HTMLCanvasElement | null>(null);
@@ -130,6 +140,7 @@ export function HardwareFormsTab() {
   const twoCol = editorW >= 600;
   // hardware.html: no page title, explanations or extra buttons (paste and "clear form" are in the header).
   const compact = hardwareOnly();
+  const vw = useViewportWidth();
   const v = useMemo(() => validate(form), [form]);
 
   const doImport = useCallback(async (silent = false) => {
@@ -310,10 +321,29 @@ export function HardwareFormsTab() {
 
   const headerBlock = compact ? (
     <>
-      {!wide && (
-        <Button variant="secondary" className="w-full" icon={<ClipboardPaste size={16} />} onClick={() => useStore.getState().setPasteOpen(true)}>
-          {t('Paste from ServiceNow')}
-        </Button>
+      {/* The header only has room for "Paste" from 560px and "Clear form" from 1024px wide; below that they sit here. */}
+      {vw < 1024 && (
+        <div className={cx('grid gap-2', vw < 560 && rootW >= 480 ? 'grid-cols-2' : vw < 560 ? 'grid-cols-1' : 'flex justify-end')}>
+          {vw < 560 && (
+            <Button variant="secondary" className="w-full" icon={<ClipboardPaste size={16} />} onClick={() => useStore.getState().setPasteOpen(true)}>
+              {t('Paste from ServiceNow')}
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            className={cx(vw < 560 && 'w-full')}
+            icon={<Eraser size={16} />}
+            onClick={() => {
+              if (confirm(t('Clear the whole form?'))) {
+                manual.current = true;
+                hw.clear();
+                setShowErrors(false);
+              }
+            }}
+          >
+            {t('Clear form')}
+          </Button>
+        </div>
       )}
       {hw.warnings.map((w) => (
         <Notice key={w} tone="amber" icon={<AlertTriangle size={16} />}>

@@ -187,7 +187,7 @@ function MiniBar({ controls }: { controls: WindowControls }) {
 }
 
 /** Web version with only Hardware Forms: language, settings and paste live in the header. */
-function HardwareOnlyActions({ narrow }: { narrow: boolean }) {
+function HardwareOnlyActions({ narrow, width }: { narrow: boolean; width: number }) {
   const t = useT();
   const tab = useStore((s) => s.tab);
   const setTab = useStore((s) => s.setTab);
@@ -195,16 +195,18 @@ function HardwareOnlyActions({ narrow }: { narrow: boolean }) {
   return (
     <div data-nodrag className={cx('ml-auto flex shrink-0 items-center', narrow ? 'gap-0.5' : 'gap-2.5')}>
       <LanguageSwitch size="sm" />
-      {!inSettings && (
-        <IconButton
-          label={t('Clear form')}
-          tipAlign="right"
+      {/* Below 1024px "Clear form" sits at the top of the form itself (see HardwareFormsTab). */}
+      {!inSettings && width >= 1024 && (
+        <Button
+          variant="secondary"
+          icon={<Eraser size={16} />}
+          className="shrink-0"
           onClick={() => {
             if (confirm(t('Clear the whole form?'))) useHw.getState().clear();
           }}
         >
-          <Eraser size={18} />
-        </IconButton>
+          {t('Clear form')}
+        </Button>
       )}
       <IconButton
         label={inSettings ? t('Back to the hardware form') : t('Settings')}
@@ -284,7 +286,7 @@ function Header({ controls, authorized }: { controls: WindowControls; authorized
         </Tooltip>
       )}
       {hardwareOnly() ? (
-        <HardwareOnlyActions narrow={narrow} />
+        <HardwareOnlyActions narrow={narrow} width={controls.width} />
       ) : (
         !narrow && (
           <div data-nodrag className="hidden xl:block">

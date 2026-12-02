@@ -70,7 +70,10 @@ for (const pg of ['hardware.html', 'app.html'])
     check(`${id}: language switch in the header`, await app.getByRole('radiogroup', { name: lang === 'nl' ? 'Taal van de toolkit' : 'Toolkit language' }).isVisible());
     check(`${id}: settings button in the header`, await app.getByRole('button', { name: T.settings, exact: true }).isVisible());
     check(`${id}: no page title or explanation text`, !(await app.textContent()).match(/Paste a user or ticket|Plak een gebruiker of ticket|Hardwareformulieren|Hardware Forms|Manual entry|Handmatig invullen/));
-    check(`${id}: clear-form button in the header`, await app.getByRole('button', { name: lang === 'nl' ? 'Formulier leegmaken' : 'Clear form' }).isVisible());
+    const clearBtns = app.getByRole('button', { name: lang === 'nl' ? 'Formulier leegmaken' : 'Clear form', exact: true });
+    check(`${id}: "clear form" shown once, as text`, (await clearBtns.count()) === 1 && (await clearBtns.first().innerText()).trim() === (lang === 'nl' ? 'Formulier leegmaken' : 'Clear form'), `${await clearBtns.count()} buttons`);
+    const pasteBtns = await app.getByRole('button', { name: T.paste, exact: true }).count();
+    check(`${id}: "paste" shown once`, pasteBtns === 1, `${pasteBtns} buttons`);
     check(`${id}: ticket sections are gone`, !(await app.textContent()).match(/Contact User|Contact opnemen|AI Assistant|AI-assistent|Sjablonen|Templates/));
     (await overflow(page)).forEach((i) => problems.push(`${id}: ${i}`));
     await page.screenshot({ path: join(shots, `${pg.replace('.html', '')}-${lang}-${name}.png`) });
