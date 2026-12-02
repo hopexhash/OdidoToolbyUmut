@@ -11,7 +11,7 @@ export const setStandalone = (v: boolean) => {
 
 /**
  * Hardware-only web page (hardware.html): only Hardware Forms plus settings, with language and
- * settings in the header. app.html keeps the full toolkit; the bookmarklet is not affected.
+ * settings in the header. Used by app.html and hardware.html; toolkit.html keeps the full toolkit; the bookmarklet is not affected.
  */
 let hwOnly = false;
 export const hardwareOnly = () => standalone && hwOnly;

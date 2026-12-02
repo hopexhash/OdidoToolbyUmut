@@ -123,8 +123,8 @@ Nothing is ever guessed: missing values stay empty and are marked *Not found*. A
 Some organisations block bookmark scripts (`javascript:` bookmarks) by browser policy — clicking the bookmark then does nothing.
 Use the web version instead: **`https://<your host>/app.html`** (link on the install page). It is a normal website, so you
 can add it to your favorites with **Ctrl + D**. `app.html?section=hardware` opens Hardware Forms directly.
-**`https://<your host>/hardware.html`** is a page with only the Hardware Form: no other sections or side menu;
-the language switch and settings are in the header.
+`app.html` and `hardware.html` show only the Hardware Form (no other sections or side menu; the language switch and
+settings are in the header). The full toolkit with all sections is at **`https://<your host>/toolkit.html`**.
 
 A normal website cannot read your ServiceNow tab, so data comes in through ServiceNow's built-in **XML export**,
 which works with your normal login (many instances, including Odido's, reject the REST API in a browser tab with

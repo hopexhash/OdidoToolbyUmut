@@ -1,5 +1,5 @@
-// Checks the hardware-only web page (hardware.html) at phone, tablet, laptop and desktop sizes, in Dutch and English,
-// and that app.html still has the full toolkit. Run `npm run build` first.
+// Checks the hardware-only web pages (app.html and hardware.html) at phone, tablet, laptop and desktop sizes, in Dutch
+// and English, and that toolkit.html still has the full toolkit. Run `npm run build` first.
 import { createRequire } from 'node:module';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -40,9 +40,13 @@ async function overflow(page) {
   });
 }
 
-for (const lang of ['nl', 'en']) {
-  const T = L[lang];
-  for (const [name, w, h] of SIZES) {
+const RUNS = [];
+for (const pg of ['hardware.html', 'app.html'])
+  for (const lang of ['nl', 'en'])
+    for (const size of SIZES) if (pg === 'hardware.html' || ['android-360', 'laptop-1366'].includes(size[0])) RUNS.push([pg, lang, size]);
+{
+  for (const [pg, lang, [name, w, h]] of RUNS) {
+    const T = L[lang];
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: w < 1024, locale: lang === 'nl' ? 'nl-NL' : 'en-GB' });
     await ctx.route('https://toolkit.test/**', async (route) => {
       const p = new URL(route.request().url()).pathname.replace('/itsm/', '');
@@ -57,9 +61,9 @@ for (const lang of ['nl', 'en']) {
     page.on('pageerror', (e) => problems.push(`${lang} ${name}: page error ${e.message}`));
     await page.goto(`${HOST}app.html`);
     await page.evaluate((l) => localStorage.setItem('itsmtk.v1.settings', JSON.stringify({ uiLanguage: l, technicianName: 'Umut Bagdatli' })), lang);
-    await page.goto(`${HOST}hardware.html`);
+    await page.goto(`${HOST}${pg}`);
     const app = page.locator('#root');
-    const id = `${lang} ${name}`;
+    const id = `${pg} ${lang} ${name}`;
     await app.getByRole('radiogroup', { name: T.title }).waitFor({ timeout: 10000 });
     check(`${id}: opens on the hardware form`, true);
     check(`${id}: no section menu or bottom bar`, (await app.locator('nav').count()) === 0, `${await app.locator('nav').count()} nav`);
@@ -69,7 +73,7 @@ for (const lang of ['nl', 'en']) {
     check(`${id}: clear-form button in the header`, await app.getByRole('button', { name: lang === 'nl' ? 'Formulier leegmaken' : 'Clear form' }).isVisible());
     check(`${id}: ticket sections are gone`, !(await app.textContent()).match(/Contact User|Contact opnemen|AI Assistant|AI-assistent|Sjablonen|Templates/));
     (await overflow(page)).forEach((i) => problems.push(`${id}: ${i}`));
-    await page.screenshot({ path: join(shots, `${lang}-${name}.png`) });
+    await page.screenshot({ path: join(shots, `${pg.replace('.html', '')}-${lang}-${name}.png`) });
 
     // Settings and back
     await app.getByRole('button', { name: T.settings, exact: true }).click();
@@ -77,7 +81,7 @@ for (const lang of ['nl', 'en']) {
     const tabs = await app.getByRole('tab').allTextContents();
     check(`${id}: settings without AI and history`, !tabs.some((x) => /AI|Geschiedenis|History/.test(x)), tabs.join(','));
     (await overflow(page)).forEach((i) => problems.push(`${id} / settings: ${i}`));
-    await page.screenshot({ path: join(shots, `${lang}-${name}-settings.png`) });
+    await page.screenshot({ path: join(shots, `${pg.replace('.html', '')}-${lang}-${name}-settings.png`) });
     await app.getByRole('button', { name: T.back }).first().click();
     await app.getByRole('radiogroup', { name: T.title }).waitFor();
 
@@ -97,7 +101,7 @@ for (const lang of ['nl', 'en']) {
   }
 }
 
-// app.html (the link already shared) keeps the full toolkit
+// toolkit.html keeps the full toolkit
 {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, locale: 'en-GB' });
   await ctx.route('https://toolkit.test/**', async (route) => {
@@ -112,11 +116,11 @@ for (const lang of ['nl', 'en']) {
   const page = await ctx.newPage();
   await page.goto(`${HOST}hardware.html`);
   await page.evaluate(() => localStorage.setItem('itsmtk.v1.settings', JSON.stringify({ uiLanguage: 'en' })));
-  await page.goto(`${HOST}app.html`);
+  await page.goto(`${HOST}toolkit.html`);
   const app = page.locator('#root');
   await app.locator('nav').first().waitFor({ timeout: 10000 });
   for (const s of ['Ticket', 'Contact User', 'Update Ticket', 'Templates', 'AI Assistant', 'Hardware Forms', 'Settings'])
-    check(`app.html still has "${s}"`, await app.getByRole('button', { name: s, exact: true }).isVisible());
+    check(`toolkit.html still has "${s}"`, await app.getByRole('button', { name: s, exact: true }).isVisible());
   await ctx.close();
 }
 

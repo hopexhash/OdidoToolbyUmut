@@ -14,7 +14,7 @@ import { useStore, TAB_IDS, type TabId } from '../toolkit/state/store';
 import { App } from '../toolkit/ui/App';
 
 setStandalone(true);
-// hardware.html: only the hardware form (app.html keeps the full toolkit).
+// app.html / hardware.html: only the hardware form (toolkit.html keeps the full toolkit).
 setHardwareOnly(document.documentElement.dataset.mode === 'hardware');
 document.body.style.margin = '0';
 // ?section=hardware opens a section directly (handy as a separate favorite).

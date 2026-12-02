@@ -1,4 +1,4 @@
-// Responsive check of the web version (app.html) at phone, tablet, laptop and desktop sizes.
+// Responsive check of the web version (full version, toolkit.html) at phone, tablet, laptop and desktop sizes.
 // For every section: no horizontal scrolling, nothing outside the screen, no text overflowing its box.
 // Run `npm run build` first.
 import { createRequire } from 'node:module';
@@ -91,7 +91,7 @@ for (const [name, w, h, touch] of SIZES) {
   });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => problems.push(`${name}: page error ${e.message}`));
-  await page.goto(`${HOST}app.html`);
+  await page.goto(`${HOST}toolkit.html`);
   await page.evaluate((l) => localStorage.setItem('itsmtk.v1.settings', JSON.stringify({ uiLanguage: l, technicianName: 'Umut Bagdatli' })), LANG);
   await page.reload();
   const app = page.locator('#root');

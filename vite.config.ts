@@ -11,6 +11,6 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     target: 'es2019',
-    rollupOptions: { input: { index: 'index.html', app: 'app.html', hardware: 'hardware.html' } },
+    rollupOptions: { input: { index: 'index.html', app: 'app.html', hardware: 'hardware.html', toolkit: 'toolkit.html' } },
   },
 });

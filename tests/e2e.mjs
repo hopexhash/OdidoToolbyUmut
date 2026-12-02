@@ -454,7 +454,7 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
   };
   const dropFile = (file) => app.locator('input[type=file][aria-label="Choose file"]').setInputFiles(file);
 
-  await page.goto(`${HOST}app.html`);
+  await page.goto(`${HOST}toolkit.html`);
   await app.locator('text=Start with a ServiceNow ticket').waitFor({ timeout: 10000 });
   check('standalone: web version opens as a normal page', true);
   const appFont = await app.locator('text=ITSM Toolkit').first().evaluate((e) => getComputedStyle(e).fontFamily);

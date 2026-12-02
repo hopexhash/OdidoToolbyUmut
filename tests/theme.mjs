@@ -84,7 +84,7 @@ async function contrastIssues(page) {
 
 for (const [theme, w, h] of [['light', 375, 812], ['dark', 375, 812], ['light', 1366, 860], ['dark', 1366, 860]]) {
   const { ctx, page } = await open(w, h);
-  await page.goto(`${HOST}app.html`);
+  await page.goto(`${HOST}toolkit.html`);
   await setTheme(page, theme);
   await page.reload();
   const app = page.locator('#root');
@@ -117,7 +117,7 @@ for (const [theme, w, h] of [['light', 375, 812], ['dark', 375, 812], ['light', 
 // Persistence + no flash: the saved theme is applied before the app script runs
 {
   const { ctx, page } = await open(402, 874);
-  await page.goto(`${HOST}app.html`);
+  await page.goto(`${HOST}toolkit.html`);
   const app = page.locator('#root');
   await app.getByRole('button', { name: /Meer|More/ }).click();
   await app.getByRole('radio', { name: /^(Donker|Dark)$/ }).click();
@@ -132,7 +132,7 @@ for (const [theme, w, h] of [['light', 375, 812], ['dark', 375, 812], ['light', 
 // System follows the device
 for (const scheme of ['dark', 'light']) {
   const { ctx, page } = await open(1366, 860, scheme);
-  await page.goto(`${HOST}app.html`);
+  await page.goto(`${HOST}toolkit.html`);
   await setTheme(page, 'system');
   await page.reload();
   await page.locator('#root main').waitFor();

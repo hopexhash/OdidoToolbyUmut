@@ -95,7 +95,7 @@ export const useStore = create<State>((set, get) => {
 
     setTab(t) {
       set({ tab: t });
-      // The hardware-only page must not change which section app.html reopens on.
+      // The hardware-only page must not change which section toolkit.html reopens on.
       if (!hardwareOnly()) storage.set('tab', t);
     },
     pulseOutput() {
