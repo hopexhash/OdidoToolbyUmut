@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle, ArrowUpCircle, Check, CheckCircle2, CloudDownload, Download, Eraser, FileDown, ImagePlus, Laptop, Maximize2, MapPin, Package, PenLine,
+  AlertTriangle, ArrowUpCircle, Check, CheckCircle2, CloudDownload, Download, Eraser, FileDown, ImagePlus, Laptop, Maximize2, MapPin, Package, PackageCheck, PenLine,
   RefreshCw, Search, Trash2, Database, ExternalLink, Upload, User, UserMinus, UserPlus, Wrench, XCircle,
 } from 'lucide-react';
 import { renderLogo } from '../../core/hardware/logo';
@@ -21,12 +21,14 @@ const TYPE_ICON: Record<FormType, JSX.Element> = {
   leaver: <UserMinus size={20} />,
   swap_defect: <Wrench size={20} />,
   swap_upgrade: <ArrowUpCircle size={20} />,
+  handed_out: <PackageCheck size={20} />,
 };
 const TYPE_DESC: Record<FormType, string> = {
   joiner: 'New employee receives hardware',
   leaver: 'Employee hands in hardware',
   swap_defect: 'Broken device is replaced',
   swap_upgrade: 'Device is replaced by a newer one',
+  handed_out: 'Employee only picks up items',
 };
 
 /** Tracks an element's width; uses a callback ref so it follows re-mounted elements. */
@@ -412,8 +414,10 @@ export function HardwareFormsTab() {
         <div className={cx('min-w-0', !compact && 'space-y-5')}>
           <Card title={t('Form type')} icon={<Package size={18} />} description={t('This box is ticked on the form.')}>
             <div role="radiogroup" aria-label={t('Form type')} className={cx('grid gap-3', editorW >= 520 ? 'grid-cols-2' : 'grid-cols-1')}>
-              {FORM_TYPES.map((ft) => {
+              {FORM_TYPES.map((ft, i) => {
                 const on = form.type === ft.id;
+                // An odd last card (Handed Out) spans the full row in the two-column layout.
+                const fullRow = editorW >= 520 && FORM_TYPES.length % 2 === 1 && i === FORM_TYPES.length - 1;
                 return (
                   <div
                     key={ft.id}
@@ -426,6 +430,7 @@ export function HardwareFormsTab() {
                     className={cx(
                       'flex cursor-pointer select-none items-center gap-3.5 rounded-2xl border transition duration-150 hover:-translate-y-0.5 active:scale-[.99]',
                       compact ? 'min-h-[60px] px-3.5 py-3' : 'min-h-[72px] p-4',
+                      fullRow && 'col-span-2',
                       on ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500 dark:border-brand-400 dark:bg-brand-400/10 dark:ring-brand-400' : 'border-ink-200 bg-white hover:border-ink-300 hover:shadow-lift dark:border-ink-800 dark:bg-ink-850 dark:hover:border-ink-700',
                       showErrors && !form.type && 'border-rose-300',
                     )}

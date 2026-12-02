@@ -535,6 +535,8 @@ export const NL: Record<string, string> = {
   'Leaver': 'Leaver (vertrekkende medewerker)',
   'Swap Defect': 'Swap Defect (defect)',
   'Swap Upgrade': 'Swap Upgrade (vervanging)',
+  'Handed Out': 'Handed Out (uitgifte)',
+  'Employee only picks up items': 'Medewerker haalt alleen spullen op',
   'New employee receives hardware': 'Nieuwe medewerker krijgt hardware',
   'Employee hands in hardware': 'Medewerker levert hardware in',
   'Broken device is replaced': 'Kapot apparaat wordt vervangen',

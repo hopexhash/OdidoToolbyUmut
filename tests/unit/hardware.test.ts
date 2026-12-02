@@ -18,6 +18,7 @@ describe('hardware form model', () => {
     expect(suggestType('Nieuwe medewerker start maandag')).toBe('joiner');
     expect(suggestType('Laptop screen broken')).toBe('swap_defect');
     expect(suggestType('Laptop upgrade end of life')).toBe('swap_upgrade');
+    expect(suggestType('Medewerker komt headset en muis ophalen')).toBe('handed_out');
     expect(suggestType('Printer issue')).toBe('');
   });
   it('blocks generation without name and type, warns for the rest', () => {

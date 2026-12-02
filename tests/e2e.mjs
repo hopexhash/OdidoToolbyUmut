@@ -316,7 +316,7 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
     return inflateSync(buf.subarray(a, b)).toString('latin1');
   };
   // The PDF writer adds an invisible marker for every ticked box (see layout.ts)
-  const TYPE_IDS = ['joiner', 'leaver', 'swap_defect', 'swap_upgrade'];
+  const TYPE_IDS = ['joiner', 'leaver', 'swap_defect', 'swap_upgrade', 'handed_out'];
   const typeMark = (i) => `% checked:type:${TYPE_IDS[i]}`;
 
   const { page, ctx } = await newPage();
@@ -346,8 +346,8 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
   check('hardware: live preview is drawn', previewInk.w > 100 && previewInk.bright > 500, JSON.stringify(previewInk));
   await page.screenshot({ path: join(shots, '8-hardware-form.png') });
 
-  // All four form types → PDF
-  const types = ['Joiner', 'Leaver', 'Swap Defect', 'Swap Upgrade'];
+  // All five form types → PDF
+  const types = ['Joiner', 'Leaver', 'Swap Defect', 'Swap Upgrade', 'Handed Out'];
   for (let i = 0; i < types.length; i++) {
     await tk(page).getByRole('radio', { name: types[i] }).click();
     if (types[i] === 'Swap Defect') {
@@ -359,7 +359,7 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
     await dl.saveAs(file);
     const head = readFileSync(file).subarray(0, 5).toString();
     const content = pdfContent(file);
-    const others = [0, 1, 2, 3].filter((j) => j !== i);
+    const others = TYPE_IDS.map((_, j) => j).filter((j) => j !== i);
     check(`hardware: ${types[i]} PDF generated with only its box ticked`, head === '%PDF-' && content.includes(typeMark(i)) && others.every((j) => !content.includes(typeMark(j))));
     if (i === 1) {
       check('hardware: filename "FULL NAME - LAPTOP.pdf"', dl.suggestedFilename() === 'Chloe Behr - OLTfg1rj64.pdf', dl.suggestedFilename());

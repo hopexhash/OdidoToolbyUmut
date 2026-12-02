@@ -3,12 +3,13 @@
  * transcribed from the official Word form (Hardware asset form).
  * Edit the texts here if the official wording changes.
  */
-export type FormType = 'joiner' | 'leaver' | 'swap_defect' | 'swap_upgrade';
+export type FormType = 'joiner' | 'leaver' | 'swap_defect' | 'swap_upgrade' | 'handed_out';
 export const FORM_TYPES: { id: FormType; label: string }[] = [
   { id: 'joiner', label: 'Joiner' },
   { id: 'leaver', label: 'Leaver' },
   { id: 'swap_defect', label: 'Swap Defect' },
   { id: 'swap_upgrade', label: 'Swap Upgrade' },
+  { id: 'handed_out', label: 'Handed Out' }, // someone only comes to pick up items
 ];
 export const isSwap = (t: FormType | '') => t === 'swap_defect' || t === 'swap_upgrade';
 
@@ -162,7 +163,7 @@ export function validate(f: HwForm): Validation {
   if (!f.employeeId.trim()) warnings.push('Employee ID is empty — it will be left blank on the form.');
   if (!f.email.trim()) warnings.push('Email is empty — it will be left blank on the form.');
   if (!f.reference.trim()) warnings.push('ServiceNow reference is empty — it will be left blank on the form.');
-  if (!f.currentDevice.trim() && f.type !== 'joiner') warnings.push('Current device is empty — it will be left blank on the form.');
+  if (!f.currentDevice.trim() && f.type !== 'joiner' && f.type !== 'handed_out') warnings.push('Current device is empty — it will be left blank on the form.');
   if (isSwap(f.type) && !Object.values(f.reasons).some(Boolean) && !f.reasonText.trim()) warnings.push('No swap reason selected.');
   if (!Object.values(f.items).some(Boolean)) warnings.push('No hardware items are ticked.');
   return { errors, warnings };
@@ -174,6 +175,7 @@ export function suggestType(text: string): FormType | '' {
   if (/\b(leaver|uit dienst|offboard|off-board|vertrek|exit|einde dienstverband|inleveren)\b/.test(s)) return 'leaver';
   if (/\b(joiner|new hire|nieuwe medewerker|in dienst|onboard|on-board|starter|new starter)\b/.test(s)) return 'joiner';
   if (/\b(upgrade|vervangingstermijn|end of life|eol|lifecycle|refresh)\b/.test(s)) return 'swap_upgrade';
+  if (/\b(ophalen|afhalen|uitgifte|uitgeven|pick ?up|collect|handed out|hand out)\b/.test(s)) return 'handed_out';
   if (/\b(defect|kapot|broken|stuk|damaged|beschadigd|swap|replacement|vervang)/.test(s)) return 'swap_defect';
   return '';
 }

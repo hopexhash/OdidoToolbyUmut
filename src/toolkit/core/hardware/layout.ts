@@ -217,14 +217,17 @@ export function drawHardwareForm(p: Painter, f: HwForm, m: Measure) {
   // ── Request type ───────────────────────────────────────
   sectionLabel(p, 'Request type', L, y, c, m, R);
   y += 10;
-  const tw = (W - 24) / 4;
+  const n = FORM_TYPES.length;
+  const gap = 7;
+  const tw = (W - gap * (n - 1)) / n;
   FORM_TYPES.forEach((t, i) => {
-    const x = L + i * (tw + 8);
+    const x = L + i * (tw + gap);
     const on = f.type === t.id;
     if (on) p.mark(`checked:type:${t.id}`);
     p.roundRect(x, y, tw, 30, 7, on ? { fill: c.accentTint, stroke: c.accent, lw: 1.2 } : { fill: c.bg, stroke: c.line, lw: 0.9 });
-    checkbox(p, x + 11, y + 10, 10, on, c);
-    p.text(t.label, x + 28, y + 18.6, 9.8, on ? 'b' : 'r', on ? c.fg : c.fg);
+    checkbox(p, x + 10, y + 10, 10, on, c);
+    const lbl = fit(t.label, tw - 34, 9.4, on ? 'b' : 'r', m);
+    p.text(lbl.s, x + 26, y + 18.6, lbl.size, on ? 'b' : 'r', c.fg);
   });
   y += 30 + 16;
   for (const line of wrap(`${DOC.typeNote} ${DOC.continuation}`, W, 8.2, 'r', m)) {
