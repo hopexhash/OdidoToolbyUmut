@@ -13,8 +13,8 @@ const shots = join(here, 'screenshots', 'hardware-page');
 mkdirSync(shots, { recursive: true });
 const HOST = 'https://toolkit.test/itsm/';
 const L = {
-  nl: { title: 'Hardwareformulieren', settings: 'Instellingen', back: 'Terug naar het hardwareformulier', paste: 'Plakken uit ServiceNow', pasted: 'Geplakte ServiceNow-gegevens', fill: 'Invullen', lang: 'English', pdf: 'PDF maken' },
-  en: { title: 'Hardware Forms', settings: 'Settings', back: 'Back to the hardware form', paste: 'Paste from ServiceNow', pasted: 'Pasted ServiceNow data', fill: 'Fill in', lang: 'Nederlands', pdf: 'Generate PDF' },
+  nl: { title: 'Soort formulier', settings: 'Instellingen', back: 'Terug naar het hardwareformulier', paste: 'Plakken uit ServiceNow', pasted: 'Geplakte ServiceNow-gegevens', fill: 'Invullen', lang: 'English', pdf: 'PDF maken' },
+  en: { title: 'Form type', settings: 'Settings', back: 'Back to the hardware form', paste: 'Paste from ServiceNow', pasted: 'Pasted ServiceNow data', fill: 'Fill in', lang: 'Nederlands', pdf: 'Generate PDF' },
 };
 const PASTE = 'Requested Item\nNumber\nRITM0012345\nRequested for\nPeter Janse\nE-mail\npeter.janse@odido.nl\nShort description\nVervanging laptop\nState\nIn Progress';
 const SIZES = [['android-360', 360, 780], ['iphone-402', 402, 874], ['tablet-768', 768, 1024], ['laptop-1366', 1366, 768], ['desktop-1920', 1920, 1080]];
@@ -60,11 +60,13 @@ for (const lang of ['nl', 'en']) {
     await page.goto(`${HOST}hardware.html`);
     const app = page.locator('#root');
     const id = `${lang} ${name}`;
-    await app.getByRole('heading', { name: T.title }).first().waitFor({ timeout: 10000 });
+    await app.getByRole('radiogroup', { name: T.title }).waitFor({ timeout: 10000 });
     check(`${id}: opens on the hardware form`, true);
     check(`${id}: no section menu or bottom bar`, (await app.locator('nav').count()) === 0, `${await app.locator('nav').count()} nav`);
     check(`${id}: language switch in the header`, await app.getByRole('radiogroup', { name: lang === 'nl' ? 'Taal van de toolkit' : 'Toolkit language' }).isVisible());
     check(`${id}: settings button in the header`, await app.getByRole('button', { name: T.settings, exact: true }).isVisible());
+    check(`${id}: no page title or explanation text`, !(await app.textContent()).match(/Paste a user or ticket|Plak een gebruiker of ticket|Hardwareformulieren|Hardware Forms|Manual entry|Handmatig invullen/));
+    check(`${id}: clear-form button in the header`, await app.getByRole('button', { name: lang === 'nl' ? 'Formulier leegmaken' : 'Clear form' }).isVisible());
     check(`${id}: ticket sections are gone`, !(await app.textContent()).match(/Contact User|Contact opnemen|AI Assistant|AI-assistent|Sjablonen|Templates/));
     (await overflow(page)).forEach((i) => problems.push(`${id}: ${i}`));
     await page.screenshot({ path: join(shots, `${lang}-${name}.png`) });
@@ -77,7 +79,7 @@ for (const lang of ['nl', 'en']) {
     (await overflow(page)).forEach((i) => problems.push(`${id} / settings: ${i}`));
     await page.screenshot({ path: join(shots, `${lang}-${name}-settings.png`) });
     await app.getByRole('button', { name: T.back }).first().click();
-    await app.getByRole('heading', { name: T.title }).first().waitFor();
+    await app.getByRole('radiogroup', { name: T.title }).waitFor();
 
     // Paste fills the form; generating the PDF works
     await app.getByRole('button', { name: T.paste }).first().click();
@@ -90,7 +92,7 @@ for (const lang of ['nl', 'en']) {
     // Switch language from the header
     await app.getByRole('radio', { name: T.lang, exact: true }).click();
     const other = L[lang === 'nl' ? 'en' : 'nl'];
-    check(`${id}: language switches from the header`, await app.getByRole('heading', { name: other.title }).first().isVisible());
+    check(`${id}: language switches from the header`, await app.getByRole('radiogroup', { name: other.title }).isVisible());
     await ctx.close();
   }
 }

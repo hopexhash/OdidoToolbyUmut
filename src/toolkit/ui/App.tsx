@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle, Check, CheckCircle2, ClipboardPen, FileText, Info, Maximize2, Minimize2, Minus, PhoneCall, RefreshCw,
-  Settings as SettingsIcon, Sparkles, Ticket, X, Laptop, Menu, PanelLeftClose, PanelLeftOpen, ArrowLeft,
+  Settings as SettingsIcon, Sparkles, Ticket, X, Laptop, Menu, PanelLeftClose, PanelLeftOpen, ArrowLeft, Eraser,
 } from 'lucide-react';
 import { getBoot, VERSION } from '../boot';
 import { useT } from '../i18n';
@@ -195,6 +195,17 @@ function HardwareOnlyActions({ narrow }: { narrow: boolean }) {
   return (
     <div data-nodrag className={cx('flex shrink-0 items-center', narrow ? 'gap-1.5' : 'gap-2.5')}>
       <LanguageSwitch size="sm" />
+      {!inSettings && (
+        <IconButton
+          label={t('Clear form')}
+          tipAlign="right"
+          onClick={() => {
+            if (confirm(t('Clear the whole form?'))) useHw.getState().clear();
+          }}
+        >
+          <Eraser size={18} />
+        </IconButton>
+      )}
       <IconButton
         label={inSettings ? t('Back to the hardware form') : t('Settings')}
         tipAlign="right"

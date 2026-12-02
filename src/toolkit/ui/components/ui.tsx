@@ -1,5 +1,5 @@
 import {
-  forwardRef, useEffect, useId, useRef, useState,
+  createContext, forwardRef, useContext, useEffect, useId, useRef, useState,
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes,
 } from 'react';
 import { Check, ChevronDown, Loader2, X } from 'lucide-react';
@@ -227,7 +227,26 @@ export function Switch({ checked, onChange, label, description }: { checked: boo
 
 /* ───────────────────────── Layout ───────────────────────── */
 
+/** Inside a FlushCards provider, cards render as plain sections of one panel (divided by a thin line, no explanations). */
+export const FlushCards = createContext(false);
+
 export function Card({ title, description, icon, actions, children, className }: { title?: ReactNode; description?: ReactNode; icon?: ReactNode; actions?: ReactNode; children?: ReactNode; className?: string }) {
+  const flush = useContext(FlushCards);
+  if (flush)
+    return (
+      <section className={cx('border-t border-ink-100 py-5 first:border-t-0 first:pt-0 dark:border-ink-800', className)}>
+        {(title || actions) && (
+          <header className={cx('flex flex-wrap items-center justify-between gap-3', children ? 'mb-3.5' : '')}>
+            <div className="flex min-w-0 items-center gap-2.5">
+              {icon && <IconTile size={30}>{icon}</IconTile>}
+              <h3 className="text-[15px] font-semibold leading-tight text-ink-900 dark:text-white">{title}</h3>
+            </div>
+            {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
+          </header>
+        )}
+        {children}
+      </section>
+    );
   return (
     <section className={cx('tk-card', className)}>
       {(title || actions) && (
@@ -265,6 +284,19 @@ export function IconTile({ children, tone = 'gray', size = 36 }: { children: Rea
 /** Collapsible card section (keeps optional content out of the way). */
 export function Disclosure({ title, description, icon, children, defaultOpen = false, badge }: { title: ReactNode; description?: ReactNode; icon?: ReactNode; children: ReactNode; defaultOpen?: boolean; badge?: ReactNode }) {
   const [open, setOpen] = useState(defaultOpen);
+  const flush = useContext(FlushCards);
+  if (flush)
+    return (
+      <section className="border-t border-ink-100 pt-3 dark:border-ink-800">
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="-mx-2 flex w-[calc(100%+16px)] items-center gap-2.5 rounded-xl px-2 py-2 text-left transition hover:bg-ink-25 dark:hover:bg-ink-850">
+          {icon && <IconTile size={30}>{icon}</IconTile>}
+          <span className="min-w-0 flex-1 text-[14px] font-semibold text-ink-900 dark:text-white">{title}</span>
+          {badge}
+          <ChevronDown size={18} className={cx('shrink-0 text-ink-400 transition duration-200', open && 'rotate-180')} />
+        </button>
+        {open && <div className="animate-tk-rise pb-1 pt-3">{children}</div>}
+      </section>
+    );
   return (
     <section className="tk-card !p-0">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 rounded-2xl px-5 py-4 text-left transition hover:bg-ink-25 dark:hover:bg-ink-850">

@@ -12,8 +12,8 @@ import { PAGE_H, PAGE_W } from '../../core/hardware/layout';
 import { useT } from '../../i18n';
 import { useHw } from '../../state/hwStore';
 import { useStore } from '../../state/store';
-import { Badge, Button, Card, cx, Disclosure, Field, Input, Modal, Notice, Pill, SectionHeader, TextArea, Tooltip } from '../components/ui';
-import { isStandalone } from '../../env';
+import { Badge, Button, Card, cx, Disclosure, Field, FlushCards, Input, Modal, Notice, Pill, SectionHeader, TextArea, Tooltip } from '../components/ui';
+import { hardwareOnly, isStandalone } from '../../env';
 import { ClipboardPaste } from 'lucide-react';
 
 const TYPE_ICON: Record<FormType, JSX.Element> = {
@@ -128,6 +128,8 @@ export function HardwareFormsTab() {
   // Two field columns only when the editor column is wide enough for the labels.
   const editorW = wide ? rootW * 0.54 - 24 : rootW;
   const twoCol = editorW >= 600;
+  // hardware.html: no page title, explanations or extra buttons (paste and "clear form" are in the header).
+  const compact = hardwareOnly();
   const v = useMemo(() => validate(form), [form]);
 
   const doImport = useCallback(async (silent = false) => {
@@ -261,7 +263,7 @@ export function HardwareFormsTab() {
       <div className="mb-3 flex shrink-0 items-center justify-between">
         <div>
           <div className="text-[14px] font-semibold">{t('Preview')}</div>
-          <div className="text-[12px] text-ink-500">{t('Updates while you type')}</div>
+          {!compact && <div className="text-[12px] text-ink-500">{t('Updates while you type')}</div>}
         </div>
         <Tooltip label={t('Show larger')} align="right">
           <button type="button" onClick={() => setEnlarged(true)} aria-label={t('Show larger')} className="rounded-lg p-2 text-ink-500 hover:bg-ink-100 hover:text-ink-900 dark:hover:bg-ink-800">
@@ -306,7 +308,20 @@ export function HardwareFormsTab() {
     </div>
   );
 
-  const headerBlock = (
+  const headerBlock = compact ? (
+    <>
+      {!wide && (
+        <Button variant="secondary" className="w-full" icon={<ClipboardPaste size={16} />} onClick={() => useStore.getState().setPasteOpen(true)}>
+          {t('Paste from ServiceNow')}
+        </Button>
+      )}
+      {hw.warnings.map((w) => (
+        <Notice key={w} tone="amber" icon={<AlertTriangle size={16} />}>
+          {t(w)}
+        </Notice>
+      ))}
+    </>
+  ) : (
     <>
       <SectionHeader
         title={t('Hardware Forms')}
@@ -364,7 +379,7 @@ export function HardwareFormsTab() {
     </>
   );
   const editorBlock = (
-        <div className="min-w-0 space-y-5">
+        <div className={cx('min-w-0', !compact && 'space-y-5')}>
           <Card title={t('Form type')} icon={<Package size={18} />} description={t('This box is ticked on the form.')}>
             <div role="radiogroup" aria-label={t('Form type')} className={cx('grid gap-3', editorW >= 520 ? 'grid-cols-2' : 'grid-cols-1')}>
               {FORM_TYPES.map((ft) => {
@@ -379,7 +394,8 @@ export function HardwareFormsTab() {
                     onClick={() => hw.patch({ type: ft.id })}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), hw.patch({ type: ft.id }))}
                     className={cx(
-                      'flex min-h-[72px] cursor-pointer select-none items-center gap-3.5 rounded-2xl border p-4 transition duration-150 hover:-translate-y-0.5 active:scale-[.99]',
+                      'flex cursor-pointer select-none items-center gap-3.5 rounded-2xl border transition duration-150 hover:-translate-y-0.5 active:scale-[.99]',
+                      compact ? 'min-h-[60px] px-3.5 py-3' : 'min-h-[72px] p-4',
                       on ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500 dark:border-brand-400 dark:bg-brand-400/10 dark:ring-brand-400' : 'border-ink-200 bg-white hover:border-ink-300 hover:shadow-lift dark:border-ink-800 dark:bg-ink-850 dark:hover:border-ink-700',
                       showErrors && !form.type && 'border-rose-300',
                     )}
@@ -513,7 +529,24 @@ export function HardwareFormsTab() {
   );
   return (
     <div ref={rootRef} className={cx(wide ? 'grid grid-cols-[minmax(0,1fr)_minmax(340px,46%)] items-start gap-6' : 'space-y-5')}>
-      {wide ? (
+      {wide && compact ? (
+        <>
+          {/* One flush panel: all sections, then Generate PDF at the bottom (stays in view while scrolling). */}
+          <div className="min-w-0 space-y-4">
+            {headerBlock}
+            <FlushCards.Provider value>
+              <section className="tk-card !pb-0">
+                {editorBlock}
+                {((showErrors && v.errors.length > 0) || v.warnings.length > 0) && <div className="space-y-3 pb-4">{issues}</div>}
+                <div className="sticky -bottom-6 z-10 -mx-5 rounded-b-2xl border-t border-ink-100 bg-white px-5 pb-5 pt-4 dark:border-ink-800 dark:bg-ink-880">
+                  {pdfButton}
+                </div>
+              </section>
+            </FlushCards.Provider>
+          </div>
+          {previewPanel}
+        </>
+      ) : wide ? (
         <>
           <div className="min-w-0 space-y-5">
             {headerBlock}
@@ -530,7 +563,13 @@ export function HardwareFormsTab() {
         <>
           {headerBlock}
           <div className="flex flex-col gap-6">
-            {editorBlock}
+            {compact ? (
+              <FlushCards.Provider value>
+                <section className="tk-card">{editorBlock}</section>
+              </FlushCards.Provider>
+            ) : (
+              editorBlock
+            )}
             {narrowPreview}
           </div>
           <div className="mt-6">{pdfButton}</div>
