@@ -11,7 +11,8 @@
     "build:toolkit": "vite build --config vite.toolkit.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "node tests/e2e.mjs && node tests/responsive.mjs && TK_LANG=en node tests/responsive.mjs && node tests/theme.mjs && TK_LANG=en node tests/theme.mjs && node tests/hardware-page.mjs",
+    "build:extension": "node scripts/build-extension.mjs",
+    "test:e2e": "node tests/e2e.mjs && node tests/responsive.mjs && TK_LANG=en node tests/responsive.mjs && node tests/theme.mjs && TK_LANG=en node tests/theme.mjs && node tests/hardware-page.mjs && npm run -s build:extension && node tests/extension.mjs",
     "preview": "node scripts/serve.mjs"
   },
   "dependencies": {

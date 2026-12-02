@@ -553,6 +553,7 @@ export const NL: Record<string, string> = {
   'Current device': 'Huidig apparaat',
   'Show menu': 'Menu tonen',
   'PDF saved': 'PDF opgeslagen',
+  'Installed as an Edge extension. Updates are installed automatically through Edge.': 'Geïnstalleerd als Edge-extensie. Updates worden automatisch via Edge geïnstalleerd.',
   'Check in SharePoint': 'Controleer in SharePoint',
   'What is the device name?': 'Wat is de devicenaam?',
   'Type or paste the laptop name you found in SharePoint, e.g. OLT-753X362.': 'Typ of plak de laptopnaam die je in SharePoint hebt gevonden, bijv. OLT-753X362.',

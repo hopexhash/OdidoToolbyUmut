@@ -9,6 +9,8 @@ export interface BootInfo {
   bookmarkletOutdated?: boolean;
   /** Section to open directly (e.g. "hardware" from the Hardware Form bookmark). */
   open?: string;
+  /** Set when started by the Edge extension (its version); updates then come through Edge. */
+  extension?: string;
 }
 
 export function getBoot(): BootInfo {
@@ -20,6 +22,7 @@ export function getBoot(): BootInfo {
     latestVersion: b.latestVersion,
     bookmarkletOutdated: !!b.bookmarkletOutdated,
     open: typeof b.open === 'string' ? b.open : undefined,
+    extension: typeof b.extension === 'string' ? b.extension : undefined,
   };
 }
 

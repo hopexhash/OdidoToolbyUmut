@@ -386,13 +386,19 @@ function About() {
   return (
     <>
       <Card title="ITSM Toolkit" icon={<Info size={18} />} description={`${t('Version')} ${VERSION}`}>
-        <div className="flex flex-wrap gap-2">
-          <Button icon={<RefreshCw size={15} />} loading={checking} onClick={checkUpdate}>
-            {t('Check for updates')}
-          </Button>
-          <Button onClick={reload}>{t('Load latest version')}</Button>
-        </div>
-        {check && <p className="tk-help">{check}</p>}
+        {boot.extension ? (
+          <p className="text-body text-ink-600">{t('Installed as an Edge extension. Updates are installed automatically through Edge.')}</p>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-2">
+              <Button icon={<RefreshCw size={15} />} loading={checking} onClick={checkUpdate}>
+                {t('Check for updates')}
+              </Button>
+              <Button onClick={reload}>{t('Load latest version')}</Button>
+            </div>
+            {check && <p className="tk-help">{check}</p>}
+          </>
+        )}
         {boot.bookmarkletOutdated && (
           <div className="mt-4">
             <Notice tone="amber" icon={<Info size={16} />}>
