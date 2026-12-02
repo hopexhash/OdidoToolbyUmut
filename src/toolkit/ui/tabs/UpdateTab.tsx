@@ -69,7 +69,7 @@ export function UpdateTab() {
         <Card title={t('Suggestions you noted')} icon={<Lightbulb size={18} />} description={t('These appear in the notes as "not yet performed".')}>
           <ul className="space-y-2">
             {u.suggestions.map((s) => (
-              <li key={s} className="flex items-center gap-3 rounded-xl bg-ink-50 px-3 py-2 text-[13px] dark:bg-ink-850">
+              <li key={s} className="flex items-center gap-3 rounded-xl bg-ink-50 px-3 py-2 text-body dark:bg-ink-850">
                 <Badge tone="amber">{t('Not done yet')}</Badge>
                 <span className="flex-1">{s}</span>
                 <button type="button" aria-label={t('Remove')} className="rounded-md p-1 text-ink-400 hover:bg-ink-100 hover:text-rose-600" onClick={() => set({ suggestions: u.suggestions.filter((x) => x !== s) })}>

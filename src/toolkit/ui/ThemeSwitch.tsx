@@ -29,7 +29,7 @@ export function ThemeSwitch({ compact = false }: { compact?: boolean }) {
             onClick={() => update({ theme: o.id })}
             className={cx(
               'flex items-center justify-center gap-1.5 rounded-lg font-medium transition duration-150',
-              compact ? 'h-9 text-[12.5px]' : 'h-10 text-[13px]',
+              compact ? 'h-9 text-help' : 'h-10 text-body',
               on ? 'bg-white text-ink-900 shadow-card dark:bg-ink-700 dark:text-ink-50' : 'text-ink-600 hover:text-ink-900 dark:text-ink-400 dark:hover:text-ink-100',
             )}
           >

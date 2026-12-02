@@ -68,8 +68,8 @@ export function ContactTab() {
               >
                 <span className={cx('flex h-11 w-11 items-center justify-center rounded-xl transition', on ? 'bg-brand-100 text-brand-700 dark:bg-brand-400/20 dark:text-brand-200' : 'bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-300')}>{m.icon}</span>
                 <span>
-                  <span className="block text-[14px] font-semibold">{t(m.label)}</span>
-                  <span className="block text-[12.5px] text-ink-500">{t(m.desc)}</span>
+                  <span className="block text-control font-semibold">{t(m.label)}</span>
+                  <span className="block text-help text-ink-500">{t(m.desc)}</span>
                 </span>
                 {link && (
                   <a
@@ -77,7 +77,7 @@ export function ContactTab() {
                     target={m.id === 'teams' ? '_blank' : undefined}
                     rel="noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="inline-flex items-center gap-1 text-[12.5px] font-medium text-brand-600 hover:underline dark:text-brand-400"
+                    className="inline-flex items-center gap-1 text-help font-medium text-brand-600 hover:underline dark:text-brand-400"
                   >
                     {link.icon} {link.label}
                   </a>

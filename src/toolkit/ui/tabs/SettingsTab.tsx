@@ -48,7 +48,7 @@ export function SettingsTab() {
             aria-selected={section === s.id}
             onClick={() => pick(s.id)}
             className={cx(
-              'flex h-9 items-center gap-2 rounded-xl px-3.5 text-[13px] font-medium transition duration-150',
+              'flex h-9 items-center gap-2 rounded-xl px-3.5 text-body font-medium transition duration-150',
               section === s.id ? 'bg-white text-ink-900 shadow-card dark:bg-ink-700 dark:text-white' : 'text-ink-600 hover:text-ink-900 dark:text-ink-400 dark:hover:text-white',
             )}
           >
@@ -146,7 +146,7 @@ function ServiceNowSettings() {
         </div>
       </Card>
       <Card title={t('Allowed ServiceNow sites')} description={t('The toolkit only works on these addresses. One per line.')}>
-        <TextArea rows={3} className="font-mono !text-[12.5px]" value={s.allowedDomains.join('\n')} onChange={(e) => u({ allowedDomains: lines(e.target.value) })} />
+        <TextArea rows={3} className="font-mono !text-help" value={s.allowedDomains.join('\n')} onChange={(e) => u({ allowedDomains: lines(e.target.value) })} />
         <p className="tk-help">
           {t('This page')}: <b>{location.hostname}</b>
           {boot.domains.length > 0 && (
@@ -159,7 +159,7 @@ function ServiceNowSettings() {
       </Card>
       <Disclosure title={t('Advanced: field mapping')} description={t('For admins — when a field is not found on your instance.')} icon={<Database size={18} />}>
         <div className="mb-4 flex items-center justify-between gap-3">
-          <p className="text-[12.5px] text-ink-500">{t('Enter the ServiceNow column names to try, separated by commas. Leave empty for the defaults.')}</p>
+          <p className="text-help text-ink-500">{t('Enter the ServiceNow column names to try, separated by commas. Leave empty for the defaults.')}</p>
           <Button size="sm" icon={<RefreshCw size={13} />} onClick={() => rescan()}>
             {t('Test')}
           </Button>
@@ -171,21 +171,21 @@ function ServiceNowSettings() {
             return (
               <div key={d.key} className="grid items-center gap-2 rounded-xl border border-ink-100 p-3 dark:border-ink-800 md:grid-cols-[170px_1fr_1fr]">
                 <div>
-                  <div className="text-[13px] font-medium">{t(d.label)}</div>
-                  <div className="text-[11.5px]">{found ? <span className="text-emerald-700 dark:text-emerald-400">✓ {found.snField}</span> : <span className="text-ink-500">{t('not found')}</span>}</div>
+                  <div className="text-body font-medium">{t(d.label)}</div>
+                  <div className="text-micro">{found ? <span className="text-emerald-700 dark:text-emerald-400">✓ {found.snField}</span> : <span className="text-ink-500">{t('not found')}</span>}</div>
                 </div>
-                <Input className="!h-9 font-mono !text-[12px]" placeholder={d.fields.join(', ')} value={(e?.fields || []).join(', ')} onChange={(ev) => setEntry(d.key, { fields: csv(ev.target.value) })} aria-label={`${t(d.label)} – ${t('column names')}`} />
-                <Input className="!h-9 font-mono !text-[12px]" placeholder={t('CSS selector (optional)')} value={(e?.selectors || []).join(', ')} onChange={(ev) => setEntry(d.key, { selectors: csv(ev.target.value) })} aria-label={`${t(d.label)} – CSS`} />
+                <Input className="!h-9 font-mono !text-help" placeholder={d.fields.join(', ')} value={(e?.fields || []).join(', ')} onChange={(ev) => setEntry(d.key, { fields: csv(ev.target.value) })} aria-label={`${t(d.label)} – ${t('column names')}`} />
+                <Input className="!h-9 font-mono !text-help" placeholder={t('CSS selector (optional)')} value={(e?.selectors || []).join(', ')} onChange={(ev) => setEntry(d.key, { selectors: csv(ev.target.value) })} aria-label={`${t(d.label)} – CSS`} />
               </div>
             );
           })}
         </div>
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           <Field label={t('Work notes field (CSS, one per line)')}>
-            <TextArea rows={5} className="font-mono !text-[11.5px]" value={s.insertSelectors.work_notes.join('\n')} onChange={(e) => u({ insertSelectors: { ...s.insertSelectors, work_notes: lines(e.target.value) } })} />
+            <TextArea rows={5} className="font-mono !text-micro" value={s.insertSelectors.work_notes.join('\n')} onChange={(e) => u({ insertSelectors: { ...s.insertSelectors, work_notes: lines(e.target.value) } })} />
           </Field>
           <Field label={t('Customer reply field (CSS, one per line)')}>
-            <TextArea rows={5} className="font-mono !text-[11.5px]" value={s.insertSelectors.comments.join('\n')} onChange={(e) => u({ insertSelectors: { ...s.insertSelectors, comments: lines(e.target.value) } })} />
+            <TextArea rows={5} className="font-mono !text-micro" value={s.insertSelectors.comments.join('\n')} onChange={(e) => u({ insertSelectors: { ...s.insertSelectors, comments: lines(e.target.value) } })} />
           </Field>
         </div>
         <div className="mt-3 flex gap-2">
@@ -272,8 +272,8 @@ function HistoryView() {
             <li key={r.sysId}>
               <a href={`${location.origin}/${r.table}.do?sys_id=${r.sysId}`} target="_blank" rel="noreferrer" className="group flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-ink-50 dark:hover:bg-ink-850">
                 <Badge tone="blue">{r.number}</Badge>
-                <span className="min-w-0 flex-1 truncate text-[13px]">{r.short || '—'}</span>
-                <span className="text-[12px] text-ink-500">{new Date(r.at).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+                <span className="min-w-0 flex-1 truncate text-body">{r.short || '—'}</span>
+                <span className="text-help text-ink-500">{new Date(r.at).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
                 <ExternalLink size={14} className="text-ink-300 group-hover:text-brand-600" />
               </a>
             </li>
@@ -321,7 +321,7 @@ function DataSettings() {
         </div>
       </Card>
       <Card title={t('What is stored?')} icon={<Database size={18} />}>
-        <ul className="space-y-2 text-[13px] text-ink-700 dark:text-ink-300">
+        <ul className="space-y-2 text-body text-ink-700 dark:text-ink-300">
           <li>• {t('Settings, templates and window position — only in this browser.')}</li>
           <li>• {t('Recently opened tickets (optional) — number and short description only.')}</li>
           <li>• {t('Your notes in progress — deleted when you close the browser.')}</li>
@@ -402,7 +402,7 @@ function About() {
         )}
       </Card>
       <Card title={t('Privacy & safety')} icon={<Globe size={18} />}>
-        <p className="text-[13px] leading-relaxed text-ink-700 dark:text-ink-300">
+        <p className="text-body leading-relaxed text-ink-700 dark:text-ink-300">
           {t('The toolkit never saves or submits tickets and never reads passwords. It only talks to this ServiceNow site with your own login — unless you turn on AI suggestions.')}
         </p>
       </Card>

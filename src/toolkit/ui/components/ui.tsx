@@ -19,7 +19,7 @@ const VARIANTS: Record<Variant, string> = {
   danger: 'border border-[#e8c4c1] bg-white text-[#b3332b] hover:bg-[#fbf1f0] dark:border-[#5a2f2c] dark:bg-transparent dark:text-[#f19a92] dark:hover:bg-[#2e1d1c]',
   success: 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700',
 };
-const SIZES = { sm: 'h-8 px-3 text-[12.5px] gap-1.5 rounded-lg', md: 'h-10 px-4 text-[13.5px] gap-2 rounded-[10px]', lg: 'h-12 px-5 text-[14.5px] gap-2 rounded-xl' };
+const SIZES = { sm: 'h-8 px-3 text-body gap-1.5 rounded-lg', md: 'h-10 px-4 text-control gap-2 rounded-[10px]', lg: 'h-12 px-5 text-input gap-2 rounded-xl' };
 
 export function Button({
   variant = 'secondary', size = 'md', icon, loading, className, children, disabled, ...rest
@@ -74,7 +74,7 @@ export function Tooltip({ label, children, align = 'center', side = 'bottom' }: 
       <span
         role="tooltip"
         className={cx(
-          'pointer-events-none absolute z-50 whitespace-nowrap rounded-lg bg-ink-900 px-2.5 py-1.5 text-[12px] font-medium text-white opacity-0 shadow-lift transition delay-300 duration-150 group-hover/tip:opacity-100 group-focus-within/tip:opacity-100 dark:bg-ink-100 dark:text-ink-900',
+          'pointer-events-none absolute z-50 whitespace-nowrap rounded-lg bg-ink-900 px-2.5 py-1.5 text-help font-medium text-white opacity-0 shadow-lift transition delay-300 duration-150 group-hover/tip:opacity-100 group-focus-within/tip:opacity-100 dark:bg-ink-100 dark:text-ink-900',
           pos,
         )}
       >
@@ -179,14 +179,14 @@ export function Dropdown({ value, onChange, options, placeholder, className, ari
               onMouseEnter={() => setActive(i)}
               onClick={() => choose(o.value)}
               className={cx(
-                'flex cursor-pointer items-start gap-2 rounded-lg px-2.5 py-2 text-[13.5px]',
+                'flex cursor-pointer items-start gap-2 rounded-lg px-2.5 py-2 text-body',
                 i === active ? 'bg-ink-100 dark:bg-ink-800' : '',
               )}
             >
               <span className="mt-0.5 w-4 shrink-0 text-brand-600 dark:text-brand-300">{o.value === value && <Check size={15} />}</span>
               <span>
                 <span className="block">{o.label}</span>
-                {o.description && <span className="block text-[12px] text-ink-500">{o.description}</span>}
+                {o.description && <span className="block text-help text-ink-500">{o.description}</span>}
               </span>
             </li>
           ))}
@@ -218,8 +218,8 @@ export function Switch({ checked, onChange, label, description }: { checked: boo
         <span className={cx('h-5 w-5 rounded-full bg-white shadow-sm transition duration-200', checked && 'translate-x-5')} />
       </span>
       <span>
-        <span className="block text-[13.5px] font-medium text-ink-900 dark:text-ink-100">{label}</span>
-        {description && <span className="block text-[12.5px] leading-snug text-ink-500 dark:text-ink-400">{description}</span>}
+        <span className="block text-body font-medium text-ink-900 dark:text-ink-100">{label}</span>
+        {description && <span className="block text-help leading-snug text-ink-500 dark:text-ink-400">{description}</span>}
       </span>
     </button>
   );
@@ -239,7 +239,7 @@ export function Card({ title, description, icon, actions, children, className }:
           <header className={cx('flex flex-wrap items-center justify-between gap-3', children ? 'mb-3.5' : '')}>
             <div className="flex min-w-0 items-center gap-2.5">
               {icon && <IconTile size={30}>{icon}</IconTile>}
-              <h3 className="text-[15px] font-semibold leading-tight text-ink-900 dark:text-white">{title}</h3>
+              <h3 className="text-title font-semibold text-ink-900 dark:text-white">{title}</h3>
             </div>
             {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
           </header>
@@ -254,8 +254,8 @@ export function Card({ title, description, icon, actions, children, className }:
           <div className="flex min-w-0 items-start gap-3">
             {icon && <IconTile>{icon}</IconTile>}
             <div>
-              <h3 className="text-[15px] font-semibold leading-tight text-ink-900 dark:text-white">{title}</h3>
-              {description && <p className="mt-1 text-[12.5px] leading-snug text-ink-500 dark:text-ink-400">{description}</p>}
+              <h3 className="text-title font-semibold text-ink-900 dark:text-white">{title}</h3>
+              {description && <p className="mt-1 text-body text-ink-500 dark:text-ink-400">{description}</p>}
             </div>
           </div>
           {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
@@ -290,7 +290,7 @@ export function Disclosure({ title, description, icon, children, defaultOpen = f
       <section className="border-t border-ink-100 pt-3 dark:border-ink-800">
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="-mx-2 flex w-[calc(100%+16px)] items-center gap-2.5 rounded-xl px-2 py-2 text-left transition hover:bg-ink-25 dark:hover:bg-ink-850">
           {icon && <IconTile size={30}>{icon}</IconTile>}
-          <span className="min-w-0 flex-1 text-[14px] font-semibold text-ink-900 dark:text-white">{title}</span>
+          <span className="min-w-0 flex-1 text-title font-semibold text-ink-900 dark:text-white">{title}</span>
           {badge}
           <ChevronDown size={18} className={cx('shrink-0 text-ink-400 transition duration-200', open && 'rotate-180')} />
         </button>
@@ -302,11 +302,11 @@ export function Disclosure({ title, description, icon, children, defaultOpen = f
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 rounded-2xl px-5 py-4 text-left transition hover:bg-ink-25 dark:hover:bg-ink-850">
         {icon && <IconTile>{icon}</IconTile>}
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-2 text-[15px] font-semibold text-ink-900 dark:text-white">
+          <span className="flex items-center gap-2 text-title font-semibold text-ink-900 dark:text-white">
             {title}
             {badge}
           </span>
-          {description && <span className="mt-0.5 block text-[12.5px] text-ink-500 dark:text-ink-400">{description}</span>}
+          {description && <span className="mt-0.5 block text-body text-ink-500 dark:text-ink-400">{description}</span>}
         </span>
         <ChevronDown size={18} className={cx('shrink-0 text-ink-400 transition duration-200', open && 'rotate-180')} />
       </button>
@@ -323,7 +323,7 @@ const BADGE = {
   red: 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',
 };
 export function Badge({ tone = 'gray', icon, children, className }: { tone?: keyof typeof BADGE; icon?: ReactNode; children: ReactNode; className?: string }) {
-  return <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[12px] font-medium', BADGE[tone], className)}>{icon}{children}</span>;
+  return <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-help font-medium', BADGE[tone], className)}>{icon}{children}</span>;
 }
 
 /** Inline message with icon + text (never colour alone). */
@@ -336,7 +336,7 @@ export function Notice({ tone = 'blue', icon, title, children, action }: { tone?
     gray: 'border-ink-200 bg-ink-50 text-ink-800 dark:border-ink-700 dark:bg-ink-850 dark:text-ink-200',
   };
   return (
-    <div role={tone === 'red' ? 'alert' : 'status'} className={cx('flex items-start gap-3 rounded-xl border px-4 py-3 text-[13px] leading-relaxed', tones[tone])}>
+    <div role={tone === 'red' ? 'alert' : 'status'} className={cx('flex items-start gap-3 rounded-xl border px-4 py-3 text-body leading-relaxed', tones[tone])}>
       <span className="mt-0.5 shrink-0">{icon}</span>
       <div className="min-w-0 flex-1">
         {title && <div className="font-semibold">{title}</div>}
@@ -351,8 +351,8 @@ export function Empty({ icon, title, children }: { icon?: ReactNode; title: stri
   return (
     <div className="flex flex-col items-center justify-center px-6 py-10 text-center">
       {icon && <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-100 text-ink-400 dark:bg-ink-800">{icon}</div>}
-      <p className="text-[14.5px] font-semibold text-ink-800 dark:text-ink-100">{title}</p>
-      {children && <div className="mt-1.5 max-w-sm text-[13px] text-ink-500 dark:text-ink-400">{children}</div>}
+      <p className="text-control font-semibold text-ink-800 dark:text-ink-100">{title}</p>
+      {children && <div className="mt-1.5 max-w-sm text-body text-ink-500 dark:text-ink-400">{children}</div>}
     </div>
   );
 }
@@ -361,9 +361,9 @@ export function SectionHeader({ step, title, description, actions }: { step?: st
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6 sm:gap-4">
       <div className="min-w-0">
-        {step && <div className="mb-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-brand-600 dark:text-brand-300">{step}</div>}
-        <h2 className="text-[20px] font-semibold leading-tight tracking-[-0.01em] text-ink-900 sm:text-[22px] dark:text-white">{title}</h2>
-        {description && <p className="mt-1.5 max-w-xl text-[13.5px] leading-relaxed text-ink-500 dark:text-ink-400">{description}</p>}
+        {step && <div className="mb-1 text-help font-semibold uppercase tracking-[0.08em] text-brand-600 dark:text-brand-300">{step}</div>}
+        <h2 className="text-heading font-semibold text-ink-900 dark:text-white">{title}</h2>
+        {description && <p className="mt-1.5 max-w-xl text-body text-ink-500 dark:text-ink-400">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </div>
@@ -380,7 +380,7 @@ export function ProgressRing({ pct, size = 38 }: { pct: number; size?: number })
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeWidth={3} className="text-ink-100 dark:text-ink-800" />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={3} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} style={{ transition: 'stroke-dashoffset .5s cubic-bezier(.2,.9,.25,1)' }} />
       </svg>
-      <span className="absolute text-[10px] font-semibold tabular-nums text-ink-700 dark:text-ink-200">{pct >= 100 ? <Check size={15} strokeWidth={3} className="text-emerald-600" /> : `${pct}%`}</span>
+      <span className="absolute text-micro font-semibold tabular-nums text-ink-700 dark:text-ink-200">{pct >= 100 ? <Check size={15} strokeWidth={3} className="text-emerald-600" /> : `${pct}%`}</span>
     </span>
   );
 }
@@ -418,8 +418,8 @@ export function Modal({ open, onClose, title, description, children, footer, wid
       <div role="dialog" aria-modal="true" aria-label={title} className={cx('flex max-h-[94%] w-full animate-tk-pop flex-col overflow-hidden rounded-t-3xl bg-white shadow-window sm:max-h-full sm:rounded-2xl dark:bg-ink-880', size === 'xl' ? 'sm:max-w-[980px]' : wide ? 'sm:max-w-3xl' : 'sm:max-w-xl')}>
         <div className="flex items-start justify-between gap-4 border-b border-ink-100 px-4 py-4 sm:px-6 sm:py-5 dark:border-ink-800">
           <div>
-            <h3 className="text-[17px] font-semibold text-ink-900 dark:text-white">{title}</h3>
-            {description && <p className="mt-1 text-[13px] text-ink-500">{description}</p>}
+            <h3 className="text-title font-semibold text-ink-900 dark:text-white">{title}</h3>
+            {description && <p className="mt-1 text-body text-ink-500">{description}</p>}
           </div>
           <IconButton label={t('Close')} onClick={onClose} tipAlign="right">
             <X size={18} />

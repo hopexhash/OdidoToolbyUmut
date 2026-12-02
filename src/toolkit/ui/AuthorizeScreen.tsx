@@ -25,8 +25,8 @@ export function AuthorizeScreen() {
         <div className={`mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl ${looksLikeSn ? 'bg-brand-50 text-brand-600 dark:bg-brand-500/15' : 'bg-amber-50 text-amber-600 dark:bg-amber-500/15'}`}>
           {looksLikeSn ? <ShieldCheck size={28} /> : <ShieldAlert size={28} />}
         </div>
-        <h2 className="text-[20px] font-semibold">{t('Use the toolkit on this ServiceNow site?')}</h2>
-        <p className="mt-2 text-[13.5px] leading-relaxed text-ink-500 dark:text-ink-400">
+        <h2 className="text-heading font-semibold">{t('Use the toolkit on this ServiceNow site?')}</h2>
+        <p className="mt-2 text-body leading-relaxed text-ink-500 dark:text-ink-400">
           {t('The toolkit reads the ticket you have open, using your own login and permissions. Nothing is sent outside {host}.', { host })}
         </p>
         {!looksLikeSn && (

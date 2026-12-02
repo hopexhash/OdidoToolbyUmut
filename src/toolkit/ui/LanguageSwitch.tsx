@@ -26,7 +26,7 @@ export function LanguageSwitch({ size = 'md' }: { size?: 'sm' | 'md' }) {
             onClick={() => update({ uiLanguage: o.id })}
             className={cx(
               'flex items-center justify-center rounded-lg font-semibold transition duration-150',
-              size === 'sm' ? 'h-7 px-2.5 text-[12px] rounded-md' : 'h-9 gap-1.5 px-3 text-[13px]',
+              size === 'sm' ? 'h-7 px-2.5 text-help rounded-md' : 'h-9 gap-1.5 px-3 text-body',
               on ? 'bg-white text-ink-900 shadow-card dark:bg-ink-700 dark:text-ink-50' : 'text-ink-600 hover:text-ink-900 dark:text-ink-400 dark:hover:text-ink-100',
             )}
           >

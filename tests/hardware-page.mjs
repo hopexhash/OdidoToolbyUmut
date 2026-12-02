@@ -74,6 +74,22 @@ for (const pg of ['hardware.html', 'app.html'])
     check(`${id}: ticket sections are gone`, !(await app.textContent()).match(/Contact User|Contact opnemen|AI Assistant|AI-assistent|Sjablonen|Templates/));
     (await overflow(page)).forEach((i) => problems.push(`${id}: ${i}`));
     await page.screenshot({ path: join(shots, `${pg.replace('.html', '')}-${lang}-${name}.png`) });
+    // Typography: Inter everywhere, only 400/500/600, sizes from the type scale
+    const typo = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const fams = new Set(), weights = new Set(), sizes = new Set();
+      for (const el of document.querySelectorAll('#root *')) {
+        if (!el.childNodes.length || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && !/INPUT|TEXTAREA|BUTTON/.test(el.tagName)) continue;
+        const st = getComputedStyle(el);
+        fams.add(st.fontFamily.split(',')[0].replace(/"/g, '').trim());
+        weights.add(st.fontWeight);
+        sizes.add(parseFloat(st.fontSize));
+      }
+      return { fams: [...fams], weights: [...weights], sizes: [...sizes].sort((a, b) => a - b), loaded: document.fonts.check('500 14px Inter') };
+    });
+    check(`${id}: Inter is the only UI font`, typo.fams.every((f) => /Inter/.test(f)), typo.fams.join(', '));
+    check(`${id}: font weights only 400/500/600`, typo.weights.every((w) => ['400', '500', '600'].includes(w)), typo.weights.join(', '));
+    check(`${id}: text sizes from the type scale`, typo.sizes.every((x) => [12, 12.5, 14, 15, 16, 19, 24].includes(x)), typo.sizes.join(', '));
 
     // Settings and back
     await app.getByRole('button', { name: T.settings, exact: true }).click();

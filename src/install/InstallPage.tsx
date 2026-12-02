@@ -120,8 +120,8 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   return (
     <section className="rounded-3xl border border-ink-200/70 bg-white p-7 shadow-card sm:p-8">
       <div className="mb-5 flex items-center gap-3">
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-[14px] font-semibold text-white">{n}</span>
-        <h2 className="text-[19px] font-semibold tracking-[-0.01em]">{title}</h2>
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-control font-semibold text-white">{n}</span>
+        <h2 className="text-title font-semibold">{title}</h2>
       </div>
       {children}
     </section>
@@ -180,11 +180,11 @@ export function InstallPage() {
           <OdidoLogo height={26} />
           <span className="h-8 w-px bg-ink-200" />
           <div className="leading-tight">
-            <div className="text-[15px] font-semibold">ITSM Toolkit</div>
-            <div className="text-[12px] text-ink-500">{L.tagline}</div>
+            <div className="text-control font-semibold">ITSM Toolkit</div>
+            <div className="text-help text-ink-500">{L.tagline}</div>
           </div>
           <div className="flex-1" />
-          <div role="radiogroup" aria-label="Language" className="flex rounded-xl bg-ink-100 p-1 text-[13px]">
+          <div role="radiogroup" aria-label="Language" className="flex rounded-xl bg-ink-100 p-1 text-body">
             {(['nl', 'en'] as Lang[]).map((l) => (
               <button
                 key={l}
@@ -203,9 +203,9 @@ export function InstallPage() {
 
       <main className="mx-auto max-w-4xl space-y-6 px-5 pb-16 pt-14">
         <div className="max-w-2xl pb-4">
-          <h1 className="text-[36px] font-semibold leading-[1.15] tracking-[-0.02em] sm:text-[44px]">{L.title}</h1>
-          <p className="mt-4 text-[16px] leading-relaxed text-ink-600">{L.intro}</p>
-          <div className="mt-6 flex flex-wrap gap-2 text-[13px]">
+          <h1 className="text-display font-semibold">{L.title}</h1>
+          <p className="mt-4 text-lead text-ink-600">{L.intro}</p>
+          <div className="mt-6 flex flex-wrap gap-2 text-body">
             {[
               [<ScanSearch size={15} key="a" />, L.f1],
               [<Lock size={15} key="b" />, L.f2],
@@ -225,22 +225,22 @@ export function InstallPage() {
             onChange={(e) => setDomainText(e.target.value)}
             rows={2}
             aria-label={L.s1}
-            className="w-full rounded-xl border border-ink-200 bg-white px-4 py-3 text-[14px] outline-none transition hover:border-ink-300 focus:border-brand-500 focus:shadow-focus"
+            className="w-full rounded-xl border border-ink-200 bg-white px-4 py-3 text-body outline-none transition hover:border-ink-300 focus:border-brand-500 focus:shadow-focus"
             placeholder="yourcompany.service-now.com"
           />
-          <p className="mt-2.5 text-[13.5px] leading-relaxed text-ink-500">{L.s1help}</p>
+          <p className="mt-2.5 text-body leading-relaxed text-ink-500">{L.s1help}</p>
           {wildcardOnly && (
-            <p className="mt-2 flex items-center gap-2 text-[13.5px] text-amber-700">
+            <p className="mt-2 flex items-center gap-2 text-body text-amber-700">
               <AlertTriangle size={15} /> {L.wild}
             </p>
           )}
         </Step>
 
         <Step n={2} title={L.s2}>
-          <ol className="space-y-3 text-[14.5px] text-ink-700">
+          <ol className="space-y-3 text-control text-ink-700">
             {[L.s2a, L.s2b, L.s2c].map((x, i) => (
               <li key={i} className="flex gap-3">
-                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink-100 text-[12px] font-semibold text-ink-600">{String.fromCharCode(97 + i)}</span>
+                <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink-100 text-help font-semibold text-ink-600">{String.fromCharCode(97 + i)}</span>
                 {x}
               </li>
             ))}
@@ -254,25 +254,25 @@ export function InstallPage() {
                 setHint(true);
               }}
               title={L.drag}
-              className="inline-flex cursor-grab items-center gap-2.5 rounded-2xl bg-brand-600 px-7 py-4 text-[16px] font-semibold text-white shadow-lg shadow-brand-600/25 transition hover:-translate-y-0.5 hover:bg-brand-700 active:cursor-grabbing"
+              className="inline-flex cursor-grab items-center gap-2.5 rounded-2xl bg-brand-600 px-7 py-4 text-control font-semibold text-white shadow-lg shadow-brand-600/25 transition hover:-translate-y-0.5 hover:bg-brand-700 active:cursor-grabbing"
             >
               <BookmarkPlus size={20} /> ITSM Toolkit
             </a>
-            <span className="flex items-center gap-1.5 text-[13px] font-medium text-ink-500">
+            <span className="flex items-center gap-1.5 text-body font-medium text-ink-500">
               <MousePointerClick size={15} /> {L.drag}
             </span>
           </div>
-          {hint && <p className="mt-4 rounded-xl bg-brand-50 px-4 py-3 text-[14px] text-brand-800">{L.dontClick}</p>}
+          {hint && <p className="mt-4 rounded-xl bg-brand-50 px-4 py-3 text-body text-brand-800">{L.dontClick}</p>}
         </Step>
 
         <section className="rounded-3xl border border-brand-200 bg-brand-50/60 p-7 shadow-card sm:p-8">
-          <h2 className="text-[19px] font-semibold tracking-[-0.01em]">{L.webTitle}</h2>
-          <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-ink-700">{L.webText}</p>
+          <h2 className="text-title font-semibold">{L.webTitle}</h2>
+          <p className="mt-2 max-w-2xl text-body leading-relaxed text-ink-700">{L.webText}</p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <a href={`${base}app.html`} className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-600 px-5 text-[14px] font-semibold text-white shadow-sm transition hover:bg-brand-700">
+            <a href={`${base}app.html`} className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-600 px-5 text-control font-semibold text-white shadow-sm transition hover:bg-brand-700">
               {L.webOpen}
             </a>
-            <a href={`${base}app.html?section=hardware`} className="inline-flex h-11 items-center gap-2 rounded-xl border border-ink-200 bg-white px-5 text-[14px] font-medium text-ink-800 transition hover:bg-ink-50">
+            <a href={`${base}app.html?section=hardware`} className="inline-flex h-11 items-center gap-2 rounded-xl border border-ink-200 bg-white px-5 text-body font-medium text-ink-800 transition hover:bg-ink-50">
               <FileText size={16} /> {L.webHw}
             </a>
           </div>
@@ -281,8 +281,8 @@ export function InstallPage() {
         <section className="rounded-3xl border border-ink-200/70 bg-white p-7 shadow-card sm:p-8">
           <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
             <div className="flex-1">
-              <h2 className="text-[19px] font-semibold tracking-[-0.01em]">{L.hwTitle}</h2>
-              <p className="mt-2 text-[14px] leading-relaxed text-ink-600">{L.hwText}</p>
+              <h2 className="text-title font-semibold">{L.hwTitle}</h2>
+              <p className="mt-2 text-body leading-relaxed text-ink-600">{L.hwText}</p>
             </div>
             <div className="flex flex-col items-center gap-2">
               <a
@@ -293,17 +293,17 @@ export function InstallPage() {
                   setHint(true);
                 }}
                 title={L.hwDrag}
-                className="inline-flex cursor-grab items-center gap-2.5 rounded-2xl bg-ink-900 px-6 py-3.5 text-[15px] font-semibold text-white shadow-lg shadow-ink-900/20 transition hover:-translate-y-0.5 active:cursor-grabbing"
+                className="inline-flex cursor-grab items-center gap-2.5 rounded-2xl bg-ink-900 px-6 py-3.5 text-control font-semibold text-white shadow-lg shadow-ink-900/20 transition hover:-translate-y-0.5 active:cursor-grabbing"
               >
                 <FileText size={18} /> Odido Hardware Form
               </a>
-              <span className="text-[12.5px] text-ink-500">{L.hwDrag}</span>
+              <span className="text-help text-ink-500">{L.hwDrag}</span>
             </div>
           </div>
         </section>
 
         <details className="group rounded-3xl border border-ink-200/70 bg-white shadow-card">
-          <summary className="flex cursor-pointer list-none items-center gap-3 p-7 text-[16px] font-semibold">
+          <summary className="flex cursor-pointer list-none items-center gap-3 p-7 text-control font-semibold">
             {L.s3}
             <span className="flex-1" />
             <ChevronDown size={18} className="text-ink-400 transition group-open:rotate-180" />
@@ -315,8 +315,8 @@ export function InstallPage() {
                 [L.chrome, [L.m1, L.cM2, L.cM3, L.m4]],
               ].map(([name, steps]) => (
                 <div key={name as string} className="rounded-2xl bg-ink-50 p-5">
-                  <div className="mb-3 text-[14.5px] font-semibold">{name as string}</div>
-                  <ol className="list-decimal space-y-1.5 pl-5 text-[13.5px] text-ink-700">
+                  <div className="mb-3 text-control font-semibold">{name as string}</div>
+                  <ol className="list-decimal space-y-1.5 pl-5 text-body text-ink-700">
                     {(steps as string[]).map((s) => (
                       <li key={s}>{s}</li>
                     ))}
@@ -324,7 +324,7 @@ export function InstallPage() {
                 </div>
               ))}
             </div>
-            <button type="button" onClick={copy} className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-ink-900 px-5 text-[14px] font-medium text-white transition hover:bg-ink-800">
+            <button type="button" onClick={copy} className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-ink-900 px-5 text-body font-medium text-white transition hover:bg-ink-800">
               {copied ? <Check size={16} /> : <ClipboardCopy size={16} />}
               {copied ? L.copied : L.copy}
             </button>
@@ -339,7 +339,7 @@ export function InstallPage() {
                   /* ignore */
                 }
               }}
-              className="ml-2 mt-5 inline-flex h-11 items-center gap-2 rounded-xl border border-ink-200 bg-white px-5 text-[14px] font-medium text-ink-800 transition hover:bg-ink-50"
+              className="ml-2 mt-5 inline-flex h-11 items-center gap-2 rounded-xl border border-ink-200 bg-white px-5 text-body font-medium text-ink-800 transition hover:bg-ink-50"
             >
               {copiedHw ? <Check size={16} /> : <ClipboardCopy size={16} />}
               {copiedHw ? L.copied : L.copyHw}
@@ -348,12 +348,12 @@ export function InstallPage() {
         </details>
 
         <details className="group rounded-3xl border border-ink-200/70 bg-white shadow-card">
-          <summary className="flex cursor-pointer list-none items-center gap-3 p-7 text-[16px] font-semibold">
+          <summary className="flex cursor-pointer list-none items-center gap-3 p-7 text-control font-semibold">
             {L.trouble}
             <span className="flex-1" />
             <ChevronDown size={18} className="text-ink-400 transition group-open:rotate-180" />
           </summary>
-          <div className="space-y-4 px-7 pb-7 text-[14px]">
+          <div className="space-y-4 px-7 pb-7 text-body">
             {[
               [L.t1q, L.t1a],
               [L.t2q, L.t2a],
@@ -366,7 +366,7 @@ export function InstallPage() {
             ))}
             <div className="rounded-2xl bg-ink-50 p-5">
               <div className="font-semibold">{L.adv}</div>
-              <p className="mt-1 text-[13.5px] leading-relaxed text-ink-600">
+              <p className="mt-1 text-body leading-relaxed text-ink-600">
                 {L.advText}{' '}
                 <a className="font-medium text-brand-600 underline" href={`${base}toolkit/toolkit.latest.js`} target="_blank" rel="noreferrer">
                   toolkit.latest.js
@@ -376,9 +376,9 @@ export function InstallPage() {
                 value={uiScript}
                 onChange={(e) => setUiScript(e.target.value.trim())}
                 placeholder={L.advPh}
-                className="mt-3 h-11 w-full max-w-sm rounded-xl border border-ink-200 bg-white px-4 text-[14px] outline-none focus:border-brand-500 focus:shadow-focus"
+                className="mt-3 h-11 w-full max-w-sm rounded-xl border border-ink-200 bg-white px-4 text-body outline-none focus:border-brand-500 focus:shadow-focus"
               />
-              {uiScript && <p className="mt-2 text-[13px] text-amber-700">{L.advNote}</p>}
+              {uiScript && <p className="mt-2 text-body text-amber-700">{L.advNote}</p>}
             </div>
           </div>
         </details>
@@ -386,12 +386,12 @@ export function InstallPage() {
         <div className="flex items-start gap-3 rounded-3xl bg-ink-900 p-7 text-white">
           <ShieldCheck size={22} className="mt-0.5 shrink-0 text-emerald-400" />
           <div>
-            <div className="text-[15px] font-semibold">{L.safe}</div>
-            <p className="mt-1 text-[13.5px] leading-relaxed text-white/70">{L.safeText}</p>
+            <div className="text-control font-semibold">{L.safe}</div>
+            <p className="mt-1 text-body leading-relaxed text-white/70">{L.safeText}</p>
           </div>
         </div>
 
-        <footer className="pt-4 text-center text-[12.5px] text-ink-400">
+        <footer className="pt-4 text-center text-help text-ink-400">
           ITSM Toolkit {version ? `· ${L.version} ${version.version}` : ''}
         </footer>
       </main>

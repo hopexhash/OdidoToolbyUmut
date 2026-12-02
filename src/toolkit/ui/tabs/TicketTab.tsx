@@ -29,7 +29,7 @@ export function EditableField({ k, label, multiline, icon, placeholder }: { k: F
       label={t(label)}
       right={
         overridden ? (
-          <button type="button" onClick={reset} className="mb-1.5 flex items-center gap-1 text-[12px] font-medium text-brand-600 hover:underline dark:text-brand-400">
+          <button type="button" onClick={reset} className="mb-1.5 flex items-center gap-1 text-help font-medium text-brand-600 hover:underline dark:text-brand-400">
             <RotateCcw size={12} /> {t('Undo change')}
           </button>
         ) : null
@@ -106,7 +106,7 @@ export function TicketTab() {
       {/* Summary */}
       <section className="tk-card">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[13px] font-semibold text-ink-500">{num || t('Unknown ticket')}</span>
+          <span className="text-body font-semibold text-ink-500">{num || t('Unknown ticket')}</span>
           {state && <Badge tone={stateTone(state)}>{state}</Badge>}
           {prio && (
             <Badge tone={priorityTone(prio)} icon={priorityTone(prio) !== 'gray' ? <AlertTriangle size={12} /> : undefined}>
@@ -115,12 +115,12 @@ export function TicketTab() {
           )}
           {u?.vip && <Badge tone="red">VIP</Badge>}
           <span className="flex-1" />
-          <span className="flex items-center gap-1 text-[12px] text-ink-500 dark:text-ink-400">
+          <span className="flex items-center gap-1 text-help text-ink-500 dark:text-ink-400">
             <Clock size={12} /> {snapshot.sources.length ? t(SOURCE[snapshot.hasGForm ? 'g_form' : snapshot.sources.includes('paste') ? 'paste' : snapshot.sources.includes('rest') ? 'rest' : 'dom']) : t('Filled in by hand')} · {new Date(snapshot.scannedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </span>
         </div>
-        <h3 className="mt-3 text-[18px] font-semibold leading-snug text-ink-900 dark:text-white">{fieldValue(snapshot, draft, 'short_description') || t('No short description')}</h3>
-        <div className="mt-4 grid grid-cols-2 gap-4 border-t border-ink-100 pt-4 text-[13px] dark:border-ink-800">
+        <h3 className="mt-3 text-title font-semibold text-ink-900 dark:text-white">{fieldValue(snapshot, draft, 'short_description') || t('No short description')}</h3>
+        <div className="mt-4 grid grid-cols-2 gap-4 border-t border-ink-100 pt-4 text-body dark:border-ink-800">
           <Meta icon={<UserCog size={15} />} label={t('Engineer')} value={fieldValue(snapshot, draft, 'assigned_to')} />
           <Meta icon={<Building2 size={15} />} label={t('Team')} value={fieldValue(snapshot, draft, 'assignment_group')} />
         </div>
@@ -166,7 +166,7 @@ function Meta({ icon, label, value }: { icon: JSX.Element; label: string; value:
     <div className="flex min-w-0 items-center gap-2.5">
       <span className="text-ink-400">{icon}</span>
       <div className="min-w-0">
-        <div className="text-[12px] text-ink-500">{label}</div>
+        <div className="text-help text-ink-500">{label}</div>
         <div className="truncate font-medium text-ink-800 dark:text-ink-100">{value || '—'}</div>
       </div>
     </div>
@@ -185,7 +185,7 @@ function SlaCard() {
           const warn = !over && s.percentage >= 75;
           return (
             <div key={i}>
-              <div className="mb-2 flex flex-wrap items-center gap-2 text-[13px]">
+              <div className="mb-2 flex flex-wrap items-center gap-2 text-body">
                 <span className="font-medium">{s.name}</span>
                 {over ? (
                   <Badge tone="red" icon={<AlertTriangle size={12} />}>{t('Deadline passed')}</Badge>
@@ -200,7 +200,7 @@ function SlaCard() {
               <div className="h-2 overflow-hidden rounded-full bg-ink-100 dark:bg-ink-800" role="progressbar" aria-valuenow={Math.round(s.percentage)} aria-valuemin={0} aria-valuemax={100}>
                 <div className={cx('h-full rounded-full transition-all duration-700', over ? 'bg-rose-500' : warn ? 'bg-amber-500' : 'bg-emerald-500')} style={{ width: `${Math.min(100, s.percentage)}%` }} />
               </div>
-              {s.due && <div className="mt-1.5 text-[12px] text-ink-500">{t('Due')} {s.due}</div>}
+              {s.due && <div className="mt-1.5 text-help text-ink-500">{t('Due')} {s.due}</div>}
             </div>
           );
         })}
@@ -233,7 +233,7 @@ function DevicesCard() {
       icon={<Cpu size={18} />}
     >
       {!assets?.length ? (
-        <p className="text-[13px] text-ink-500">{loading ? t('Loading…') : t('No devices are registered to this user.')}</p>
+        <p className="text-body text-ink-500">{loading ? t('Loading…') : t('No devices are registered to this user.')}</p>
       ) : (
         <ul className="divide-y divide-ink-100 dark:divide-ink-800">
           {assets.map((a) => (
@@ -242,8 +242,8 @@ function DevicesCard() {
                 <Laptop size={18} />
               </span>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[13.5px] font-medium">{a.name || a.model}</div>
-                <div className="flex flex-wrap gap-x-3 text-[12px] text-ink-500">
+                <div className="truncate text-body font-medium">{a.name || a.model}</div>
+                <div className="flex flex-wrap gap-x-3 text-help text-ink-500">
                   {a.serial && (
                     <Tooltip label={t('Copy serial number')}>
                       <button type="button" className="inline-flex items-center gap-1 hover:text-brand-600" onClick={async () => toast((await copyText(a.serial)) ? 'success' : 'error', 'Serial number copied')}>
@@ -302,7 +302,7 @@ function HistoryCard() {
         ].map(([label, v]) => (
           <div key={label}>
             <div className="tk-label">{label}</div>
-            <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-xl bg-ink-50 p-3.5 font-sans text-[12.5px] leading-relaxed text-ink-700 dark:bg-ink-850 dark:text-ink-300">{v || '—'}</pre>
+            <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-xl bg-ink-50 p-3.5 font-sans text-help leading-relaxed text-ink-700 dark:bg-ink-850 dark:text-ink-300">{v || '—'}</pre>
           </div>
         ))}
       </div>

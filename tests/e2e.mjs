@@ -152,9 +152,9 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
   check('classic: phone resolved from user record', vals.includes('+31 6 1234 5678'), vals.slice(0, 6).join(' | '));
   check('classic: CI / state / priority read via g_form', vals.includes('LT-AMS-04521') && t.includes('In Progress') && t.includes('2 - High'));
   const font = await tk(page).locator('text=ITSM Toolkit').first().evaluate((e) => getComputedStyle(e).fontFamily);
-  check('design: Poppins is the UI font (host page CSS did not leak)', font.includes('Poppins') && !font.includes('Comic'), font);
-  const fontLoaded = await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('600 14px "ITSMTK Poppins"'); });
-  check('design: embedded Poppins font loaded', fontLoaded);
+  check('design: Inter is the UI font (host page CSS did not leak)', font.includes('Inter') && !font.includes('Comic'), font);
+  const fontLoaded = await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'ITSMTK Inter' && f.weight === '600' && f.status === 'loaded'); });
+  check('design: embedded Inter font loaded', fontLoaded);
   await page.waitForTimeout(400);
   await page.screenshot({ path: join(shots, '1-classic-ticket.png') });
 
@@ -458,7 +458,7 @@ const tk = (page) => page.locator('#itsm-toolkit-host');
   await app.locator('text=Start with a ServiceNow ticket').waitFor({ timeout: 10000 });
   check('standalone: web version opens as a normal page', true);
   const appFont = await app.locator('text=ITSM Toolkit').first().evaluate((e) => getComputedStyle(e).fontFamily);
-  check('standalone: Poppins font', appFont.includes('Poppins'), appFont);
+  check('standalone: Inter font', appFont.includes('Inter'), appFont);
 
   // The REST API rejects a plain browser tab (as on Odido's instance)
   const rest = await (await ctx.newPage()).goto(`${SN}/api/now/table/sys_user/${CHLOE_ID}`);

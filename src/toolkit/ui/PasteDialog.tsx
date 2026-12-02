@@ -139,8 +139,8 @@ export function PasteDialog() {
       <div className="space-y-6">
         {(stage === 'record' || (stage === 'devices' && !employee)) && (
           <section>
-            <div className="mb-2 flex items-center gap-2 text-[14px] font-semibold">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[12px] text-white">1</span>
+            <div className="mb-2 flex items-center gap-2 text-control font-semibold">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-help text-white">1</span>
               {stage === 'devices' ? t('Copy the address of the employee (user page) in ServiceNow') : t('Copy the address of the ticket or user in ServiceNow')}
             </div>
             <Field label={t('ServiceNow address')} help={t('Click the address bar in your ServiceNow tab, press Ctrl+C and paste it here.')}>
@@ -160,15 +160,15 @@ export function PasteDialog() {
 
         {stepLink && (
           <section className="rounded-xl border border-ink-200 bg-ink-25 p-4 dark:border-ink-700 dark:bg-ink-850">
-            <div className="mb-2 flex items-center gap-2 text-[14px] font-semibold">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[12px] text-white">2</span>
+            <div className="mb-2 flex items-center gap-2 text-control font-semibold">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-help text-white">2</span>
               {t(info.title)}
             </div>
             <a
               href={stepLink}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-ink-900 px-4 text-[13.5px] font-medium text-white transition hover:bg-ink-800 dark:bg-white dark:text-ink-900"
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-ink-900 px-4 text-body font-medium text-white transition hover:bg-ink-800 dark:bg-white dark:text-ink-900"
             >
               {info.icon} {t(info.button)}
             </a>
@@ -177,7 +177,7 @@ export function PasteDialog() {
                 href={assetsLink}
                 target="_blank"
                 rel="noreferrer"
-                className="ml-2 inline-flex h-10 items-center gap-2 rounded-[10px] border border-ink-200 bg-white px-4 text-[13.5px] font-medium text-ink-800 transition hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-800 dark:text-ink-100"
+                className="ml-2 inline-flex h-10 items-center gap-2 rounded-[10px] border border-ink-200 bg-white px-4 text-body font-medium text-ink-800 transition hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-800 dark:text-ink-100"
               >
                 <Boxes size={15} /> {t('Download assets')}
               </a>
@@ -191,8 +191,8 @@ export function PasteDialog() {
 
         <section>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[14px] font-semibold">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[12px] text-white">3</span>
+            <div className="flex items-center gap-2 text-control font-semibold">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-help text-white">3</span>
               {t('Drop the file or paste the text here')}
             </div>
             <div className="flex gap-2">
@@ -223,7 +223,7 @@ export function PasteDialog() {
             }}
             className={cx('rounded-xl transition', dragOver && 'ring-2 ring-brand-500 ring-offset-2')}
           >
-            <TextArea rows={6} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Drag the downloaded file here, or press Ctrl+V')} aria-label={t('Pasted ServiceNow data')} className="font-mono !text-[12px]" />
+            <TextArea rows={6} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Drag the downloaded file here, or press Ctrl+V')} aria-label={t('Pasted ServiceNow data')} className="font-mono !text-help" />
           </div>
           {error && <p className="tk-help !text-rose-600">{error}</p>}
         </section>

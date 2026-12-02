@@ -4,11 +4,11 @@ import type { HwForm } from './model';
 
 /**
  * Minimal, dependency-free PDF 1.4 writer for the hardware form.
- * Vector text in embedded Poppins (TrueType, WinAnsi encoding),
+ * Vector text in embedded Inter (TrueType, WinAnsi encoding),
  * vector lines and boxes, and the logo as a Flate-compressed RGB image.
  */
 
-// Poppins is embedded in the PDF (regular + semibold), so the form looks the same on every computer.
+// Inter is embedded in the PDF (regular + semibold), so the form looks the same on every computer.
 const FONT_RES: Record<FontKey, string> = { r: 'F1', i: 'F1', serif: 'F1', b: 'F2', bi: 'F2' };
 const EMBEDDED: [string, PdfFont][] = [['F1', regular], ['F2', semibold]];
 

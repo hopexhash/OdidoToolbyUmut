@@ -15,13 +15,13 @@ function SuggestionList({ title, items, actionable }: { title: string; items: st
   if (!items.length) return null;
   return (
     <div>
-      <div className="mb-2 text-[12.5px] font-semibold text-ink-700 dark:text-ink-300">{title}</div>
+      <div className="mb-2 text-help font-semibold text-ink-700 dark:text-ink-300">{title}</div>
       <ul className="space-y-1.5">
         {items.map((s) => {
           const noted = draft.update.suggestions.includes(s);
           const done = draft.update.actions.includes(s);
           return (
-            <li key={s} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-ink-100 bg-ink-25 px-3.5 py-2.5 text-[13px] dark:border-ink-800 dark:bg-ink-850">
+            <li key={s} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-ink-100 bg-ink-25 px-3.5 py-2.5 text-body dark:border-ink-800 dark:bg-ink-850">
               <span className="min-w-[180px] flex-1">{s}</span>
               {actionable &&
                 (done ? (
@@ -130,7 +130,7 @@ export function AssistantTab() {
           <div className="space-y-6">
             {matches.map(({ rule }) => (
               <div key={rule.id} className="space-y-4">
-                <div className="flex items-center gap-2 text-[14px] font-semibold">
+                <div className="flex items-center gap-2 text-control font-semibold">
                   <Sparkles size={15} className="text-brand-600" /> {t(rule.title)}
                 </div>
                 <SuggestionList title={t('Possible causes')} items={rule.causes} actionable={false} />
@@ -164,11 +164,11 @@ export function AssistantTab() {
           <ul className="mt-3 space-y-1.5">
             {kb.map((a) => (
               <li key={a.sysId}>
-                <a href={a.url} target="_blank" rel="noreferrer" className="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition hover:bg-ink-50 dark:hover:bg-ink-850">
+                <a href={a.url} target="_blank" rel="noreferrer" className="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-body transition hover:bg-ink-50 dark:hover:bg-ink-850">
                   <BookOpen size={16} className="shrink-0 text-ink-400" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium group-hover:text-brand-700 dark:group-hover:text-brand-300">{a.title}</span>
-                    <span className="text-[12px] text-ink-500">{a.number}</span>
+                    <span className="text-help text-ink-500">{a.number}</span>
                   </span>
                   <ExternalLink size={14} className="text-ink-300 group-hover:text-brand-600" />
                 </a>
@@ -195,7 +195,7 @@ export function AssistantTab() {
           </Notice>
         ) : (
           <div className="space-y-4">
-            <details className="rounded-xl border border-ink-100 p-3 text-[12.5px] dark:border-ink-800">
+            <details className="rounded-xl border border-ink-100 p-3 text-help dark:border-ink-800">
               <summary className="cursor-pointer font-medium">{settings.ai.redact ? t('See what will be sent (personal details removed)') : t('See what will be sent')}</summary>
               <pre className="mt-2 whitespace-pre-wrap font-sans text-ink-600 dark:text-ink-300">{aiPayload}</pre>
             </details>
@@ -210,7 +210,7 @@ export function AssistantTab() {
             {ai && (
               <div className="animate-tk-rise space-y-4 rounded-2xl border border-brand-100 bg-brand-50/40 p-4 dark:border-brand-500/20 dark:bg-brand-500/5">
                 <Badge tone="blue" icon={<Sparkles size={12} />}>{t('AI suggestions — check before acting')}</Badge>
-                {ai.summary && <p className="text-[13.5px] leading-relaxed">{ai.summary}</p>}
+                {ai.summary && <p className="text-body leading-relaxed">{ai.summary}</p>}
                 <SuggestionList title={t('Possible causes')} items={ai.potential_causes} actionable={false} />
                 <SuggestionList title={t('Things to check')} items={ai.troubleshooting_steps} actionable />
                 <SuggestionList title={t('Recommended next actions')} items={ai.recommended_next_actions} actionable />

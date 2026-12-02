@@ -100,7 +100,7 @@ function Preview({ width }: { width: number }) {
     const draw = () => renderPreview(canvas, form, logo, (width / PAGE_W) * dpr);
     draw();
     let live = true;
-    previewFontsReady().then(() => live && draw()); // redraw once Poppins has loaded
+    previewFontsReady().then(() => live && draw()); // redraw once Inter has loaded
     return () => {
       live = false;
     };
@@ -192,15 +192,15 @@ export function HardwareFormsTab() {
       label={t(label)}
       right={
         k === 'currentDevice' && form.currentDevice && fromList ? (
-          <span className="mb-1.5 flex items-center gap-1 text-[11.5px] font-medium text-emerald-700 dark:text-emerald-400">
+          <span className="mb-1.5 flex items-center gap-1 text-micro font-medium text-emerald-700 dark:text-emerald-400">
             <CheckCircle2 size={12} /> {t('From laptop list')}
           </span>
         ) : sn(k) ? (
-          <span className="mb-1.5 flex items-center gap-1 text-[11.5px] font-medium text-emerald-700 dark:text-emerald-400">
+          <span className="mb-1.5 flex items-center gap-1 text-micro font-medium text-emerald-700 dark:text-emerald-400">
             <CheckCircle2 size={12} /> {t('From ServiceNow')}
           </span>
         ) : !form[k] && !opts.optional ? (
-          <span className="mb-1.5 flex items-center gap-1 text-[11.5px] font-medium text-amber-700 dark:text-amber-400">
+          <span className="mb-1.5 flex items-center gap-1 text-micro font-medium text-amber-700 dark:text-amber-400">
             <AlertTriangle size={12} /> {t('Not found')}
           </span>
         ) : null
@@ -237,7 +237,7 @@ export function HardwareFormsTab() {
       <Button variant="primary" size="lg" className="w-full" loading={busy} icon={<FileDown size={18} />} onClick={generate}>
         {t('Generate PDF')}
       </Button>
-      <p className="mt-1.5 truncate text-center text-[12px] text-ink-500" title={pdfFileName(form)}>
+      <p className="mt-1.5 truncate text-center text-help text-ink-500" title={pdfFileName(form)}>
         {pdfFileName(form)}
       </p>
     </>
@@ -262,8 +262,8 @@ export function HardwareFormsTab() {
     <section className="tk-card sticky top-0 flex flex-col !p-4" style={{ height: Math.max(420, mainH) }}>
       <div className="mb-3 flex shrink-0 items-center justify-between">
         <div>
-          <div className="text-[14px] font-semibold">{t('Preview')}</div>
-          {!compact && <div className="text-[12px] text-ink-500">{t('Updates while you type')}</div>}
+          <div className="text-title font-semibold">{t('Preview')}</div>
+          {!compact && <div className="text-help text-ink-500">{t('Updates while you type')}</div>}
         </div>
         <Tooltip label={t('Show larger')} align="right">
           <button type="button" onClick={() => setEnlarged(true)} aria-label={t('Show larger')} className="rounded-lg p-2 text-ink-500 hover:bg-ink-100 hover:text-ink-900 dark:hover:bg-ink-800">
@@ -296,8 +296,8 @@ export function HardwareFormsTab() {
       <section className="tk-card !p-3">
         <div className="mb-3 flex items-center justify-between px-1">
           <div>
-            <div className="text-[14px] font-semibold">{t('Preview')}</div>
-            <div className="text-[12px] text-ink-500">{t('Tap to enlarge')}</div>
+            <div className="text-title font-semibold">{t('Preview')}</div>
+            <div className="text-help text-ink-500">{t('Tap to enlarge')}</div>
           </div>
           <Maximize2 size={16} className="text-ink-400" />
         </div>
@@ -404,11 +404,11 @@ export function HardwareFormsTab() {
                       {TYPE_ICON[ft.id]}
                     </span>
                     <span className="min-w-0 flex-1 [overflow-wrap:normal] [word-break:normal]">
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14.5px] font-semibold leading-snug">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-control font-semibold">
                         {t(ft.label)}
                         {hw.suggestedType === ft.id && !on && <Badge tone="blue">{t('Suggested')}</Badge>}
                       </span>
-                      <span className="mt-0.5 block text-[12.5px] leading-snug text-ink-500">{t(TYPE_DESC[ft.id])}</span>
+                      <span className="mt-0.5 block text-help leading-snug text-ink-500">{t(TYPE_DESC[ft.id])}</span>
                     </span>
                     <span
                       aria-hidden
@@ -428,10 +428,10 @@ export function HardwareFormsTab() {
           <Card title={t('Employee')} icon={<User size={18} />}>
             <div className={cx('grid grid-cols-1 gap-4', twoCol && 'grid-cols-2')}>
               <div className={cx(twoCol && 'col-span-2')}>{field('name', 'Employee name', <User size={15} />)}</div>
-              {field('employeeId', 'Employee ID', <span className="text-[11px] font-bold">ID</span>)}
-              {field('email', 'Email', <span className="text-[13px]">@</span>, { type: 'email' })}
-              {field('phone', 'Phone number (optional)', <span className="text-[12px]">☎</span>, { optional: true })}
-              {field('reference', 'ServiceNow reference', <span className="text-[11px] font-bold">#</span>, { placeholder: 'e.g. RITM0012345' })}
+              {field('employeeId', 'Employee ID', <span className="text-micro font-semibold">ID</span>)}
+              {field('email', 'Email', <span className="text-body">@</span>, { type: 'email' })}
+              {field('phone', 'Phone number (optional)', <span className="text-help">☎</span>, { optional: true })}
+              {field('reference', 'ServiceNow reference', <span className="text-micro font-semibold">#</span>, { placeholder: 'e.g. RITM0012345' })}
             </div>
           </Card>
 
@@ -458,7 +458,7 @@ export function HardwareFormsTab() {
                   {hw.devices.slice(0, 6).map((d) => {
                     const label = d.name || d.serial;
                     return (
-                      <div key={`${d.name}-${d.serial}`} className="flex flex-wrap items-center gap-2 rounded-xl border border-ink-100 bg-ink-25 px-3 py-2 text-[12.5px] dark:border-ink-800 dark:bg-ink-850">
+                      <div key={`${d.name}-${d.serial}`} className="flex flex-wrap items-center gap-2 rounded-xl border border-ink-100 bg-ink-25 px-3 py-2 text-help dark:border-ink-800 dark:bg-ink-850">
                         <Laptop size={15} className="text-ink-400" />
                         <span className="font-medium">{label}</span>
                         <span className="min-w-0 flex-1 truncate text-ink-500">{[d.model, d.serial && `SN ${d.serial}`, d.assetTag && `${t('Asset')} ${d.assetTag}`].filter(Boolean).join(' · ')}</span>
@@ -672,7 +672,7 @@ function LaptopListPanel({ hits }: { hits: import('../../core/hardware/laptopLis
     <input ref={fileRef} type="file" accept=".csv,text/csv" aria-label={t('Load laptop list')} className="hidden" onChange={(e) => (e.target.files?.[0] && load(e.target.files[0]), (e.target.value = ''))} />
   );
   const openBtn = prefs.laptopListUrl ? (
-    <a href={prefs.laptopListUrl} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12.5px] font-medium text-brand-700 hover:bg-brand-50 dark:text-brand-300">
+    <a href={prefs.laptopListUrl} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-help font-medium text-brand-700 hover:bg-brand-50 dark:text-brand-300">
       <ExternalLink size={13} /> {t('Open the list in SharePoint')}
     </a>
   ) : null;
@@ -693,7 +693,7 @@ function LaptopListPanel({ hits }: { hits: import('../../core/hardware/laptopLis
         {input}
         <div className="flex items-start gap-3">
           <Database size={18} className="mt-0.5 shrink-0 text-brand-600" />
-          <div className="min-w-0 flex-1 text-[13px]">
+          <div className="min-w-0 flex-1 text-body">
             <div className="font-semibold">{t('Find laptops automatically with your SharePoint laptop list')}</div>
             <ol className="mt-1.5 list-decimal space-y-0.5 pl-4 text-ink-600 dark:text-ink-300">
               <li>{t('Open the CMDB-Laptops list in SharePoint.')}</li>
@@ -707,7 +707,7 @@ function LaptopListPanel({ hits }: { hits: import('../../core/hardware/laptopLis
               {openBtn}
             </div>
             <Input
-              className="mt-3 !h-9 !text-[12.5px]"
+              className="mt-3 !h-9 !text-help"
               value={prefs.laptopListUrl}
               onChange={(e) => setPrefs({ laptopListUrl: e.target.value.trim() })}
               placeholder={t('Optional: paste the address of the SharePoint list here')}
@@ -726,8 +726,8 @@ function LaptopListPanel({ hits }: { hits: import('../../core/hardware/laptopLis
       {input}
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <Database size={15} className="text-brand-600" />
-        <span className="text-[13px] font-semibold">{t('Laptop list (SharePoint)')}</span>
-        <span className={cx('text-[12px]', old ? 'font-medium text-amber-700 dark:text-amber-400' : 'text-ink-500')}>
+        <span className="text-body font-semibold">{t('Laptop list (SharePoint)')}</span>
+        <span className={cx('text-help', old ? 'font-medium text-amber-700 dark:text-amber-400' : 'text-ink-500')}>
           {t('{n} laptops', { n: laptops.entries.length })} · {old ? t('{d} days old — please update', { d: Math.floor(age / DAY) }) : t('updated {date}', { date: new Date(laptops.importedAt).toLocaleDateString() })}
         </span>
         <span className="flex-1" />
@@ -737,15 +737,15 @@ function LaptopListPanel({ hits }: { hits: import('../../core/hardware/laptopLis
         </Button>
       </div>
       {!who ? (
-        <p className="text-[12.5px] text-ink-500">{t('Import or type the employee first — their laptop is then looked up automatically.')}</p>
+        <p className="text-help text-ink-500">{t('Import or type the employee first — their laptop is then looked up automatically.')}</p>
       ) : hits.length === 0 ? (
-        <p className="flex items-center gap-1.5 text-[12.5px] text-amber-700 dark:text-amber-400">
+        <p className="flex items-center gap-1.5 text-help text-amber-700 dark:text-amber-400">
           <AlertTriangle size={13} /> {t('This employee was not found in the laptop list (searched by ID, email and name).')}
         </p>
       ) : (
         <div className="space-y-2">
           {hits.slice(0, 6).map((h) => (
-            <div key={`${h.device}-${h.id}`} className="flex flex-wrap items-center gap-2 rounded-lg bg-white px-3 py-2 text-[12.5px] shadow-card dark:bg-ink-880">
+            <div key={`${h.device}-${h.id}`} className="flex flex-wrap items-center gap-2 rounded-lg bg-white px-3 py-2 text-help shadow-card dark:bg-ink-880">
               <Laptop size={15} className="text-ink-400" />
               <span className="font-semibold">{h.device}</span>
               {h.state && <Badge tone={/in use|in gebruik/i.test(h.state) ? 'green' : 'gray'}>{h.state}</Badge>}
@@ -867,11 +867,11 @@ function DeviceInput({ kind, value, onChange, placeholder, label, icon }: { kind
               <Laptop size={15} className="mt-0.5 shrink-0 text-ink-400" />
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-1.5">
-                  <span className="whitespace-nowrap text-[13.5px] font-semibold">{x.device}</span>
+                  <span className="whitespace-nowrap text-body font-semibold">{x.device}</span>
                   {x.own && <Badge tone="blue">{t('This employee')}</Badge>}
                   {x.state && <Badge tone={/in use|in gebruik/i.test(x.state) ? 'green' : /stock|available|voorraad|beschikbaar/i.test(x.state) ? 'amber' : 'gray'}>{x.state}</Badge>}
                 </span>
-                {x.detail && <span className="mt-0.5 block truncate text-[12px] text-ink-500">{x.detail}</span>}
+                {x.detail && <span className="mt-0.5 block truncate text-help text-ink-500">{x.detail}</span>}
               </span>
             </li>
           ))}

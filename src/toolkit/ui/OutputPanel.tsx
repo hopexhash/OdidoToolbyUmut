@@ -105,9 +105,9 @@ export function OutputPanel({ side, mobile = false }: { side: boolean; mobile?: 
         onClick={mobile ? () => setCollapsed(!collapsed) : undefined}
       >
         <div className="min-w-0 flex-1">
-          {!mobile && <div className="text-[12px] font-semibold uppercase tracking-[0.08em] text-brand-600 dark:text-brand-400">{t('Step 5 & 6')}</div>}
-          <div className="truncate text-[15px] font-semibold leading-tight">{mobile ? t('Your notes') : t('Review & insert your notes')}</div>
-          {mobile && collapsed && <div className="truncate text-[12px] text-ink-500">{(workNotes || t('Fill in the steps first — your notes appear here automatically.')).split('\n')[0]}</div>}
+          {!mobile && <div className="text-help font-semibold uppercase tracking-[0.08em] text-brand-600 dark:text-brand-400">{t('Step 5 & 6')}</div>}
+          <div className="truncate text-control font-semibold">{mobile ? t('Your notes') : t('Review & insert your notes')}</div>
+          {mobile && collapsed && <div className="truncate text-help text-ink-500">{(workNotes || t('Fill in the steps first — your notes appear here automatically.')).split('\n')[0]}</div>}
         </div>
         {!side && (
           <Button size="sm" variant="ghost" icon={collapsed ? <ChevronUp size={15} /> : <ChevronDown size={15} />} onClick={(e) => (e.stopPropagation(), setCollapsed(!collapsed))}>
@@ -131,7 +131,7 @@ export function OutputPanel({ side, mobile = false }: { side: boolean; mobile?: 
                     markReviewed();
                   }}
                   className={cx(
-                    'flex h-9 items-center justify-center gap-1.5 rounded-lg text-[13px] font-medium transition duration-150',
+                    'flex h-9 items-center justify-center gap-1.5 rounded-lg text-body font-medium transition duration-150',
                     view === k ? 'bg-white text-ink-900 shadow-card dark:bg-ink-700 dark:text-white' : 'text-ink-600 hover:text-ink-900 dark:text-ink-400 dark:hover:text-white',
                   )}
                 >
@@ -141,7 +141,7 @@ export function OutputPanel({ side, mobile = false }: { side: boolean; mobile?: 
                 </button>
               ))}
             </div>
-            <div className="mt-3 flex min-h-[28px] items-center gap-2 text-[12.5px] text-ink-500 dark:text-ink-400">
+            <div className="mt-3 flex min-h-[28px] items-center gap-2 text-help text-ink-500 dark:text-ink-400">
               {view === 'work_notes' ? (
                 <span className="flex items-center gap-1.5">
                   <Lock size={13} /> {t('Internal — only your colleagues see this')}
@@ -161,7 +161,7 @@ export function OutputPanel({ side, mobile = false }: { side: boolean; mobile?: 
                         aria-checked={draft.commentLang === l}
                         onClick={() => patchDraft((d) => void (d.commentLang = l))}
                         className={cx(
-                          'rounded-md px-2.5 py-1 text-[12px] font-medium transition',
+                          'rounded-md px-2.5 py-1 text-help font-medium transition',
                           draft.commentLang === l ? 'bg-white text-ink-900 shadow-card dark:bg-ink-700 dark:text-white' : 'text-ink-600 dark:text-ink-400',
                         )}
                       >
@@ -182,14 +182,14 @@ export function OutputPanel({ side, mobile = false }: { side: boolean; mobile?: 
               aria-label={view === 'work_notes' ? t('Work notes') : t('Customer reply')}
               placeholder={view === 'work_notes' ? t('Your work notes will appear here as you complete the steps on the left.') : t('Your reply to the user will appear here once you choose a template or contact result.')}
               spellCheck
-              className="tk-input absolute inset-x-5 inset-y-3 !h-auto !w-auto resize-none !rounded-xl bg-ink-25 !py-3 text-[13px] leading-relaxed dark:bg-ink-850"
+              className="tk-input absolute inset-x-5 inset-y-3 !h-auto !w-auto resize-none !rounded-xl bg-ink-25 !py-3 text-body leading-relaxed dark:bg-ink-850"
             />
             {manual && (
               <Tooltip label={t('Throw away your edits and rebuild the text')} align="right" side="top">
                 <button
                   type="button"
                   onClick={regenerate}
-                  className="absolute bottom-6 right-8 flex items-center gap-1 rounded-full border border-ink-200 bg-white px-2.5 py-1 text-[12px] font-medium text-ink-700 shadow-card hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-800 dark:text-ink-200"
+                  className="absolute bottom-6 right-8 flex items-center gap-1 rounded-full border border-ink-200 bg-white px-2.5 py-1 text-help font-medium text-ink-700 shadow-card hover:bg-ink-50 dark:border-ink-700 dark:bg-ink-800 dark:text-ink-200"
                 >
                   <RotateCcw size={12} /> {t('Edited — rebuild')}
                 </button>
@@ -238,11 +238,11 @@ export function OutputPanel({ side, mobile = false }: { side: boolean; mobile?: 
                   <span className="truncate">{t('Copy customer reply')}</span>
                 </Button>
               </div>
-              <p className="text-center text-[12px] leading-snug text-ink-500 dark:text-ink-400">{t('Paste each text into the ticket in ServiceNow (Ctrl+V), then click Save.')}</p>
+              <p className="text-center text-help leading-snug text-ink-500 dark:text-ink-400">{t('Paste each text into the ticket in ServiceNow (Ctrl+V), then click Save.')}</p>
             </div>
           ) : (
           <div className="shrink-0 space-y-3 border-t border-ink-100 px-5 pb-5 pt-4 dark:border-ink-800">
-            <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+            <div className="flex flex-wrap items-center gap-2 text-help">
               <span className="text-ink-500 dark:text-ink-400">{t('Insert')}:</span>
               {(['work_notes', 'comments'] as Kind[]).map((k) => (
                 <label
@@ -275,7 +275,7 @@ export function OutputPanel({ side, mobile = false }: { side: boolean; mobile?: 
                 <span className="truncate">{justInserted ? t('Added to ticket') : t('Insert into ServiceNow')}</span>
               </Button>
             </div>
-            <p className="text-center text-[12px] leading-snug text-ink-500 dark:text-ink-400">{t('Nothing is saved automatically. Check the ticket, then click Save in ServiceNow.')}</p>
+            <p className="text-center text-help leading-snug text-ink-500 dark:text-ink-400">{t('Nothing is saved automatically. Check the ticket, then click Save in ServiceNow.')}</p>
           </div>
           )}
         </>

@@ -87,8 +87,8 @@ export function TemplatesTab() {
             {CATEGORY_ICON[x.category](18)}
           </span>
           <div className="min-w-0 flex-1">
-            <h4 className="text-[14px] font-semibold leading-snug text-ink-900 dark:text-white">{x.name}</h4>
-            <div className="mt-0.5 text-[12px] text-ink-500">{t(x.category)}</div>
+            <h4 className="text-control font-semibold leading-snug text-ink-900 dark:text-white">{x.name}</h4>
+            <div className="mt-0.5 text-help text-ink-500">{t(x.category)}</div>
           </div>
           <IconButton
             label={x.favorite ? t('Remove from favorites') : t('Add to favorites')}
@@ -99,7 +99,7 @@ export function TemplatesTab() {
             <Star size={16} fill={x.favorite ? 'currentColor' : 'none'} />
           </IconButton>
         </div>
-        <p className="mt-3 line-clamp-2 flex-1 text-[12.5px] leading-relaxed text-ink-600 dark:text-ink-400">{describe(x)}</p>
+        <p className="mt-3 line-clamp-2 flex-1 text-help leading-relaxed text-ink-600 dark:text-ink-400">{describe(x)}</p>
         <div className="mt-4 flex gap-2">
           <Button size="sm" variant="ghost" icon={<Eye size={14} />} onClick={() => setPreview(x)}>
             {t('Preview')}
@@ -131,7 +131,7 @@ export function TemplatesTab() {
       <>
       <div className="relative">
         <Search size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-400" />
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search templates, e.g. "VPN" or "password"')} aria-label={t('Search templates')} className="!h-12 !rounded-2xl !pl-11 !text-[14px] shadow-card" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Search templates, e.g. "VPN" or "password"')} aria-label={t('Search templates')} className="!h-12 !rounded-2xl !pl-11 !text-body shadow-card" />
       </div>
       <div className="flex flex-wrap gap-2">
         <Pill on={!cat} onClick={() => setCat('')}>
@@ -148,14 +148,14 @@ export function TemplatesTab() {
 
       {favorites.length > 0 && (
         <section>
-          <h3 className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-ink-700 dark:text-ink-300">
+          <h3 className="mb-3 flex items-center gap-2 text-body font-semibold text-ink-700 dark:text-ink-300">
             <Star size={15} className="text-amber-500" fill="currentColor" /> {t('Favorites')}
           </h3>
           <div className="grid gap-3 md:grid-cols-2">{favorites.map(card)}</div>
         </section>
       )}
       <section>
-        {favorites.length > 0 && <h3 className="mb-3 text-[13px] font-semibold text-ink-700 dark:text-ink-300">{t('All templates')}</h3>}
+        {favorites.length > 0 && <h3 className="mb-3 text-body font-semibold text-ink-700 dark:text-ink-300">{t('All templates')}</h3>}
         {templates.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-ink-300 bg-white dark:border-ink-700 dark:bg-ink-880">
             <Empty icon={<FileText size={24} />} title={t('No templates yet')}>
@@ -182,7 +182,7 @@ export function TemplatesTab() {
         )}
       </section>
 
-      {templates.length > 0 && <div className="flex flex-wrap items-center gap-2 pt-2 text-[12.5px] text-ink-500">
+      {templates.length > 0 && <div className="flex flex-wrap items-center gap-2 pt-2 text-help text-ink-500">
         <Button size="sm" variant="ghost" icon={<Upload size={14} />} onClick={() => fileRef.current?.click()}>
           {t('Import templates')}
         </Button>
@@ -247,13 +247,13 @@ function PreviewModal({ tpl, onClose, onEdit }: { tpl: Template; onClose: () => 
       <div className="space-y-5">
         <div>
           <div className="tk-label">{t('Work notes (internal)')}</div>
-          <p className="whitespace-pre-wrap rounded-xl bg-ink-50 p-4 text-[13px] leading-relaxed dark:bg-ink-850">{renderTemplate(tpl.workNotes, vars) || '—'}</p>
+          <p className="whitespace-pre-wrap rounded-xl bg-ink-50 p-4 text-body leading-relaxed dark:bg-ink-850">{renderTemplate(tpl.workNotes, vars) || '—'}</p>
         </div>
         <div>
           <div className="tk-label">
             {t('Reply to the user')} · {lang === 'nl' ? 'Nederlands' : 'English'}
           </div>
-          <p className="whitespace-pre-wrap rounded-xl bg-ink-50 p-4 text-[13px] leading-relaxed dark:bg-ink-850">{reply || '—'}</p>
+          <p className="whitespace-pre-wrap rounded-xl bg-ink-50 p-4 text-body leading-relaxed dark:bg-ink-850">{reply || '—'}</p>
         </div>
       </div>
     </Modal>
@@ -320,7 +320,7 @@ function EditorModal({ tpl, onClose }: { tpl: Template; onClose: () => void }) {
                 type="button"
                 title={`{{${v.name}}}`}
                 onClick={() => set({ [last.current]: `${e[last.current]}{{${v.name}}}` } as Partial<Template>)}
-                className="rounded-lg bg-brand-50 px-2.5 py-1 text-[12px] font-medium text-brand-700 transition hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-200"
+                className="rounded-lg bg-brand-50 px-2.5 py-1 text-help font-medium text-brand-700 transition hover:bg-brand-100 dark:bg-brand-500/15 dark:text-brand-200"
               >
                 + {t(v.description)}
               </button>

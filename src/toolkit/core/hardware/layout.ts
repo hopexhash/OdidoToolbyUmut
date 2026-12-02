@@ -48,7 +48,7 @@ export const PALETTES: Record<HwForm['theme'], Palette> = {
 const BRAND = ['#8fd8f5', '#b8ecd0', '#f2c94c', '#f0a93c', '#f39a86', '#f4a6c8', '#b69cf4'];
 
 /**
- * Text measuring from Poppins' own character widths, so the preview and the PDF wrap text identically.
+ * Text measuring from Inter's own character widths, so the preview and the PDF wrap text identically.
  * Only the regular and semibold weights are used; italic / serif fall back to them.
  */
 export function fontMeasure(): Measure {
@@ -66,7 +66,7 @@ export function fontFor(font: FontKey): PdfFont {
 }
 export function cssFont(font: FontKey, size: number): string {
   const weight = font === 'b' || font === 'bi' ? 600 : 400;
-  return `${weight} ${size}px "ITSMTK Poppins", Poppins, Arial, sans-serif`;
+  return `${weight} ${size}px "ITSMTK Inter", Inter, Arial, sans-serif`;
 }
 // Unicode → WinAnsi (cp1252) for the characters that differ from Latin-1.
 const WIN: Record<number, number> = {

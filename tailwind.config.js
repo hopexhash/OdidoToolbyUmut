@@ -5,8 +5,20 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"ITSMTK Poppins"', 'Poppins', 'ui-sans-serif', 'sans-serif'],
+        sans: ['"ITSMTK Inter"', 'Inter', 'ui-sans-serif', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'],
         mono: ['"Cascadia Code"', 'Consolas', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+      },
+      // Type scale (Inter). Use these names instead of pixel values so the hierarchy stays consistent.
+      fontSize: {
+        micro: ['12px', { lineHeight: '16px', letterSpacing: '0' }], // tiny meta: version, eyebrows, counters
+        help: ['12.5px', { lineHeight: '18px', letterSpacing: '0' }], // helper text, hints, badges, tooltips
+        body: ['14px', { lineHeight: '21px', letterSpacing: '-0.006em' }], // body copy, descriptions, labels
+        control: ['15px', { lineHeight: '20px', letterSpacing: '-0.009em' }], // buttons, menu items, emphasised text
+        input: ['16px', { lineHeight: '22px', letterSpacing: '-0.011em' }], // text typed in fields
+        title: ['19px', { lineHeight: '26px', letterSpacing: '-0.017em' }], // section headings
+        heading: ['24px', { lineHeight: '31px', letterSpacing: '-0.021em' }], // page headings
+        lead: ['16px', { lineHeight: '26px', letterSpacing: '-0.011em' }], // intro paragraphs
+        display: ['32px', { lineHeight: '38px', letterSpacing: '-0.024em' }], // install page hero only
       },
       colors: {
         // Values come from src/shared/tokens.css (CSS variables) — edit colours there.

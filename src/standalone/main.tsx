@@ -4,10 +4,9 @@
  * ServiceNow, notes go out via copy, hardware forms are downloaded as PDF.
  */
 import { createRoot } from 'react-dom/client';
-import '@fontsource/poppins/400.css';
-import '@fontsource/poppins/500.css';
-import '@fontsource/poppins/600.css';
-import '@fontsource/poppins/700.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
 import '../toolkit/toolkit.css';
 import { hardwareOnly, setHardwareOnly, setStandalone } from '../toolkit/env';
 import { useStore, TAB_IDS, type TabId } from '../toolkit/state/store';

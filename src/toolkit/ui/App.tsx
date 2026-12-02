@@ -155,8 +155,8 @@ function Brand({ compact = false, small = false }: { compact?: boolean; small?: 
       )}
       <span className={cx('w-px shrink-0 bg-ink-200 dark:bg-ink-700', small ? 'h-6' : 'h-7')} />
       <div className="flex min-w-0 flex-col leading-tight">
-        <span className={cx('whitespace-nowrap font-semibold tracking-[-0.01em]', small ? 'text-[14px]' : 'text-[15px]')}>ITSM Toolkit</span>
-        {!compact && <span className={cx('whitespace-nowrap text-ink-500 dark:text-ink-400', small ? 'text-[10.5px]' : 'text-[11.5px]')}>{t('Version')} {VERSION}</span>}
+        <span className={cx('whitespace-nowrap font-semibold', small ? 'text-body' : 'text-control')}>ITSM Toolkit</span>
+        {!compact && <span className={cx('whitespace-nowrap text-ink-500 dark:text-ink-400', small ? 'text-micro' : 'text-micro')}>{t('Version')} {VERSION}</span>}
       </div>
     </div>
   );
@@ -173,7 +173,7 @@ function MiniBar({ controls }: { controls: WindowControls }) {
     >
       <div className="min-w-0 flex-1">
         <Brand compact />
-        <div className="mt-0.5 truncate pl-[86px] text-[12px] text-ink-500">{snap?.fields.number?.display || t('No ticket detected')}</div>
+        <div className="mt-0.5 truncate pl-[86px] text-help text-ink-500">{snap?.fields.number?.display || t('No ticket detected')}</div>
       </div>
       <ProgressRing pct={completion.pct} />
       <IconButton label={t('Restore window')} onClick={controls.toggleMin} tipSide="top">
@@ -259,7 +259,7 @@ function Header({ controls, authorized }: { controls: WindowControls; authorized
       {authorized && !hardwareOnly() && (
         <div className="ml-3 hidden min-w-0 items-center gap-2 sm:flex">
           {number ? (
-            <Badge tone="blue" icon={<Ticket size={13} />} className="!px-3 !py-1 !text-[13px]">
+            <Badge tone="blue" icon={<Ticket size={13} />} className="!px-3 !py-1 !text-body">
               {number}
             </Badge>
           ) : (
@@ -279,7 +279,7 @@ function Header({ controls, authorized }: { controls: WindowControls; authorized
         <Tooltip label={completion.missing.length ? `${t('Still to do')}: ${completion.missing.map((m) => t(m)).join(', ')}` : t('Everything is filled in')} align="right">
           <span className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-ink-50 dark:hover:bg-ink-850" tabIndex={0}>
             <ProgressRing pct={completion.pct} />
-            <span className="hidden text-[12.5px] font-medium text-ink-600 md:inline dark:text-ink-300">{t('complete')}</span>
+            <span className="hidden text-help font-medium text-ink-600 md:inline dark:text-ink-300">{t('complete')}</span>
           </span>
         </Tooltip>
       )}
@@ -347,14 +347,14 @@ function Stepper({ compact }: { compact: boolean }) {
                 aria-current={current ? 'step' : undefined}
                 title={`${t('Step')} ${s.id}: ${t(s.label)}`}
                 className={cx(
-                  'flex min-w-0 items-center gap-2 rounded-full py-1 pl-1 pr-2.5 text-[12.5px] font-medium transition duration-150',
+                  'flex min-w-0 items-center gap-2 rounded-full py-1 pl-1 pr-2.5 text-help font-medium transition duration-150',
                   active ? 'bg-ink-100 dark:bg-ink-800' : 'hover:bg-ink-100/70 dark:hover:bg-ink-850',
                   s.done ? 'text-ink-800 dark:text-ink-100' : current ? 'text-ink-900 dark:text-white' : 'text-ink-600 dark:text-ink-400',
                 )}
               >
                 <span
                   className={cx(
-                    'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11.5px] font-semibold transition duration-300',
+                    'flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-micro font-semibold transition duration-300',
                     s.done ? 'bg-emerald-600 text-white' : current ? 'bg-brand-600 text-white' : 'border border-ink-300 bg-white text-ink-500 dark:border-ink-700 dark:bg-ink-850 dark:text-ink-400',
                   )}
                 >
@@ -367,7 +367,7 @@ function Stepper({ compact }: { compact: boolean }) {
           );
         })}
       </ol>
-      <span className="ml-2 hidden shrink-0 text-[12px] font-medium text-ink-500 lg:inline">{t('{n} of 6 done', { n: done })}</span>
+      <span className="ml-2 hidden shrink-0 text-help font-medium text-ink-500 lg:inline">{t('{n} of 6 done', { n: done })}</span>
     </div>
   );
 }
@@ -431,7 +431,7 @@ function Body({ width }: { width: number }) {
                 onClick={() => useStore.getState().updateSettings({ uiLanguage: lang === 'nl' ? 'en' : 'nl' })}
                 aria-label={t('Toolkit language')}
                 title={lang === 'nl' ? 'Switch to English' : 'Schakel naar Nederlands'}
-                className="flex h-9 w-11 items-center justify-center rounded-xl border border-ink-200 text-[12px] font-semibold text-ink-700 hover:bg-ink-50 dark:border-ink-800 dark:text-ink-200 dark:hover:bg-ink-850"
+                className="flex h-9 w-11 items-center justify-center rounded-xl border border-ink-200 text-help font-semibold text-ink-700 hover:bg-ink-50 dark:border-ink-800 dark:text-ink-200 dark:hover:bg-ink-850"
               >
                 {lang === 'nl' ? 'EN' : 'NL'}
               </button>
@@ -447,7 +447,7 @@ function Body({ width }: { width: number }) {
                 aria-current={on ? 'page' : undefined}
                 aria-label={t(n.label)}
                 className={cx(
-                  'group flex h-11 items-center gap-3 rounded-xl text-[13.5px] font-medium transition duration-150',
+                  'group flex h-11 items-center gap-3 rounded-xl text-body font-medium transition duration-150',
                   labels ? 'w-full px-3' : 'w-11 justify-center',
                   on
                     ? 'bg-brand-50 font-semibold text-brand-700 dark:bg-brand-400/15 dark:text-brand-200'
@@ -509,7 +509,7 @@ function BottomNav() {
       aria-label={ariaLabel}
       aria-current={on ? 'page' : undefined}
       className={cx(
-        'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition active:scale-95',
+        'relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-micro font-medium transition active:scale-95',
         on ? 'text-brand-700 dark:text-brand-200' : 'text-ink-500 dark:text-ink-400',
       )}
     >
@@ -539,7 +539,7 @@ function BottomNav() {
                     setMore(false);
                   }}
                   aria-current={on ? 'page' : undefined}
-                  className={cx('flex h-14 w-full items-center gap-4 rounded-2xl px-4 text-left text-[15px] font-medium', on ? 'bg-brand-50 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200' : 'text-ink-800 active:bg-ink-50 dark:text-ink-100 dark:active:bg-ink-850')}
+                  className={cx('flex h-14 w-full items-center gap-4 rounded-2xl px-4 text-left text-control font-medium', on ? 'bg-brand-50 text-brand-700 dark:bg-brand-400/15 dark:text-brand-200' : 'text-ink-800 active:bg-ink-50 dark:text-ink-100 dark:active:bg-ink-850')}
                 >
                   <span className={on ? 'text-brand-600 dark:text-brand-300' : 'text-ink-400'}>{n.icon(22)}</span>
                   {t(n.label)}
@@ -547,9 +547,9 @@ function BottomNav() {
               );
             })}
             <div className="mx-1 mt-2 border-t border-ink-100 px-1 pt-3 dark:border-ink-800">
-              <div className="mb-2 text-[12px] font-medium text-ink-500 dark:text-ink-400">{t('Appearance')}</div>
+              <div className="mb-2 text-help font-medium text-ink-500 dark:text-ink-400">{t('Appearance')}</div>
               <ThemeSwitch compact />
-              <div className="mb-2 mt-3 text-[12px] font-medium text-ink-500 dark:text-ink-400">{t('Language')}</div>
+              <div className="mb-2 mt-3 text-help font-medium text-ink-500 dark:text-ink-400">{t('Language')}</div>
               <LanguageSwitch />
             </div>
 
@@ -588,8 +588,8 @@ function Toasts() {
             {x.kind === 'success' ? <CheckCircle2 size={18} /> : x.kind === 'error' ? <AlertTriangle size={18} /> : <Info size={18} />}
           </span>
           <div className="min-w-0 flex-1 pt-0.5">
-            <div className="text-[13.5px] font-semibold text-ink-900 dark:text-white">{t(x.title)}</div>
-            {x.text && <div className="mt-0.5 break-words text-[12.5px] leading-snug text-ink-600 dark:text-ink-300">{t(x.text)}</div>}
+            <div className="text-body font-semibold text-ink-900 dark:text-white">{t(x.title)}</div>
+            {x.text && <div className="mt-0.5 break-words text-help leading-snug text-ink-600 dark:text-ink-300">{t(x.text)}</div>}
           </div>
           <button type="button" aria-label={t('Dismiss')} onClick={() => dismissToast(x.id)} className="rounded-md p-1 text-ink-400 hover:bg-ink-100 hover:text-ink-700 dark:hover:bg-ink-800">
             <X size={15} />

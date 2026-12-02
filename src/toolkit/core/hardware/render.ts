@@ -70,7 +70,7 @@ export function renderPreview(canvas: HTMLCanvasElement, form: HwForm, logo: HTM
   drawHardwareForm(p, form, fontMeasure());
 }
 
-/** Resolves once Poppins is ready to draw on a canvas (falls back silently after a short wait). */
+/** Resolves once Inter is ready to draw on a canvas (falls back silently after a short wait). */
 export function previewFontsReady(): Promise<void> {
   const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
   if (!fonts?.load) return Promise.resolve();
