@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle, Check, CheckCircle2, ClipboardPen, FileText, Info, Maximize2, Minimize2, Minus, PhoneCall, RefreshCw,
-  Settings as SettingsIcon, Sparkles, Ticket, X, Laptop, Menu, PanelLeftClose, PanelLeftOpen, ArrowLeft, Eraser,
+  Settings as SettingsIcon, Sparkles, Ticket, X, Laptop, Menu, PanelLeftClose, PanelLeftOpen, ArrowLeft, Eraser, Sun, Moon,
 } from 'lucide-react';
 import { getBoot, VERSION } from '../boot';
 import { useT } from '../i18n';
@@ -186,6 +186,24 @@ function MiniBar({ controls }: { controls: WindowControls }) {
   );
 }
 
+/** One-click light/dark switch for the header (the "System" option stays in Settings). */
+function ThemeToggle() {
+  const t = useT();
+  const theme = useStore((s) => s.settings.theme);
+  const dark = useDarkMode();
+  return (
+    <IconButton
+      label={dark ? t('Switch to light mode') : t('Switch to dark mode')}
+      tipAlign="right"
+      aria-pressed={dark}
+      onClick={() => useStore.getState().updateSettings({ theme: dark ? 'light' : 'dark' })}
+      data-theme-current={theme}
+    >
+      {dark ? <Sun size={18} /> : <Moon size={18} />}
+    </IconButton>
+  );
+}
+
 /** Web version with only Hardware Forms: language, settings and paste live in the header. */
 function HardwareOnlyActions({ narrow, width }: { narrow: boolean; width: number }) {
   const t = useT();
@@ -208,6 +226,7 @@ function HardwareOnlyActions({ narrow, width }: { narrow: boolean; width: number
           {t('Clear form')}
         </Button>
       )}
+      <ThemeToggle />
       <IconButton
         label={inSettings ? t('Back to the hardware form') : t('Settings')}
         tipAlign="right"

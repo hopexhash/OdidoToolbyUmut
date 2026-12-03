@@ -94,6 +94,18 @@ for (const pg of ['hardware.html', 'app.html'])
     check(`${id}: font weights only 400/500/600`, typo.weights.every((w) => ['400', '500', '600'].includes(w)), typo.weights.join(', '));
     check(`${id}: text sizes from the type scale`, typo.sizes.every((x) => [12, 12.5, 14, 15, 16, 19, 24].includes(x)), typo.sizes.join(', '));
 
+    // Dark mode toggle in the header
+    const toDark = app.getByRole('button', { name: lang === 'nl' ? 'Donkere modus' : 'Switch to dark mode' });
+    check(`${id}: dark mode button in the header`, await toDark.isVisible());
+    await toDark.click();
+    await page.waitForTimeout(200);
+    check(`${id}: switches to dark`, await page.evaluate(() => document.documentElement.classList.contains('tk-dark')));
+    (await overflow(page)).forEach((i) => problems.push(`${id} / dark: ${i}`));
+    await page.screenshot({ path: join(shots, `${pg.replace('.html', '')}-${lang}-${name}-dark.png`) });
+    await app.getByRole('button', { name: lang === 'nl' ? 'Lichte modus' : 'Switch to light mode' }).click();
+    await page.waitForTimeout(200);
+    check(`${id}: and back to light`, !(await page.evaluate(() => document.documentElement.classList.contains('tk-dark'))));
+
     // Settings and back
     await app.getByRole('button', { name: T.settings, exact: true }).click();
     await app.getByRole('heading', { name: T.settings }).first().waitFor();
